@@ -1,0 +1,17 @@
+# secrets: never commit
+wallets.json
+*.keypair.json
+.env
+.env.*
+
+# generated / local
+node_modules/
+data/
+__pycache__/
+*.bak
+
+# unrelated starter kit kept locally, not part of RedMule
+alfrd-solana-kit/
+
+# committed on purpose (public devnet data + model output used by demo-ui):
+# results.json, devnet_tx.csv, devnet_scores.csv

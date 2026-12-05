@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedMule — a test you can see lies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/3d-force-graph"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* ================= base + theme ================= */
+  :root { --bg:#07070B; --purple:#9945FF; --green:#14F195; --red:#FF4D6D; --amber:#FFB020; --grey:#6B7FA8;
+          --text:#E9E9F2; --muted:#8A8AA3; --glass:rgba(255,255,255,0.04); --line:rgba(255,255,255,0.08);
+          --mono:'JetBrains Mono',ui-monospace,monospace; --nav:60px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:var(--nav); }
+  body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; line-height:1.5; overflow-x:hidden;
+         background-image:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(153,69,255,.18), transparent 70%),
+                          radial-gradient(ellipse 50% 40% at 100% 100%, rgba(20,241,149,.05), transparent 70%);
+         background-attachment:fixed; }
+  section { min-height:100vh; padding:calc(var(--nav) + 40px) 6vw 56px; position:relative;
+            display:flex; flex-direction:column; justify-content:center; }
+  h2 { font-size:40px; font-weight:800; letter-spacing:-.02em; margin-bottom:8px; }
+  .kicker { font-family:var(--mono); color:var(--purple); font-size:12px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px; }
+  .sub { color:var(--muted); margin-bottom:28px; max-width:720px; }
+  .mono { font-family:var(--mono); }
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:22px;
+          backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  .card h4 { font-size:12px; font-weight:600; color:var(--muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:.08em; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:12px;
+          background:rgba(7,7,11,.6); border:1px solid var(--line); color:var(--text); text-decoration:none; }
+  a.chip:hover { border-color:var(--purple); }
+  .na { color:var(--muted); font-size:13px; }
+
+  /* ================= sticky nav + data banner ================= */
+  nav { position:fixed; top:0; left:0; right:0; height:var(--nav); z-index:50; display:flex; align-items:center; gap:28px;
+        padding:0 6vw; background:rgba(7,7,11,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border-bottom:1px solid var(--line); }
+  .logo { font-weight:800; font-size:18px; letter-spacing:-.02em; display:flex; align-items:center; gap:8px; color:var(--text); text-decoration:none; }
+  .logo i { width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 12px var(--red); }
+  nav .links { display:flex; gap:22px; margin-left:auto; }
+  nav .links a { color:var(--muted); text-decoration:none; font-size:13px; font-weight:500; transition:color .2s; }
+  nav .links a:hover, nav .links a.on { color:var(--text); }
+  .live { display:none; font-family:var(--mono); font-size:11px; color:var(--green); border:1px solid rgba(20,241,149,.4);
+          background:rgba(20,241,149,.07); padding:4px 10px; border-radius:999px; align-items:center; gap:6px; }
+  .live::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
+  #banner { display:none; position:fixed; top:var(--nav); left:0; right:0; z-index:49; text-align:center; padding:7px 12px;
+            background:rgba(255,176,32,.14); border-bottom:1px solid rgba(255,176,32,.4); color:var(--amber); font-size:13px; font-weight:500;
+            backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+
+  /* ================= 1. hero ================= */
+  #hero { padding:0; height:100vh; overflow:hidden; justify-content:center; }
+  #graph { position:absolute; inset:0; z-index:0; }
+  .hero-ov { position:relative; z-index:2; padding:0 6vw; pointer-events:none; max-width:780px; }
+  .hero-ov h1 { font-size:104px; font-weight:800; letter-spacing:-.045em; line-height:1;
+                background:linear-gradient(95deg,#fff 30%,var(--purple) 65%,var(--green)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero-ov .tag { font-size:28px; margin:14px 0 22px; font-weight:500; }
+  .badge { display:none; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; color:var(--green);
+           border:1px solid rgba(20,241,149,.35); background:rgba(20,241,149,.06); padding:6px 12px; border-radius:999px; }
+  .badge::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
+  .hero-bar { position:absolute; z-index:3; left:6vw; right:6vw; bottom:28px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .switch { display:inline-flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; color:var(--text); user-select:none;
+            background:rgba(7,7,11,.6); border:1px solid var(--line); padding:6px 14px 6px 8px; border-radius:999px; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .switch .k { width:36px; height:20px; border-radius:999px; background:rgba(255,255,255,.14); position:relative; transition:.2s; }
+  .switch .k::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; transition:.2s; }
+  .switch input:checked + .k { background:var(--purple); }
+  .switch input:checked + .k::after { left:19px; }
+  .switch input:focus-visible + .k { outline:2px solid var(--green); outline-offset:2px; }
+  .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  .scene-tooltip { font-family:var(--mono) !important; font-size:12px !important; background:rgba(7,7,11,.92) !important;
+                   border:1px solid var(--line); border-radius:10px; padding:8px 10px !important; line-height:1.6; }
+  .scroll-cue { position:absolute; z-index:3; right:6vw; bottom:32px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+
+  /* ================= 2. the flip ================= */
+  .flip { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .flip .card { padding:36px 40px; }
+  .flip h3 { font-size:20px; font-weight:600; margin-bottom:22px; }
+  .phase { font-family:var(--mono); font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; transition:color .3s; }
+  .big { font-family:var(--mono); font-size:128px; font-weight:600; line-height:1; margin:6px 0 16px; transition:color .3s; font-variant-numeric:tabular-nums; }
+  .gap { font-family:var(--mono); font-size:15px; min-height:22px; }
+  .escaped { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+  .escaped b { font-family:var(--mono); font-size:28px; color:var(--red); display:block; font-weight:600; font-variant-numeric:tabular-nums; }
+
+  /* ================= 3. developer metrics ================= */
+  .tabs { display:inline-flex; background:var(--glass); border:1px solid var(--line); border-radius:999px; padding:4px; }
+  .tabs button { background:none; border:0; color:var(--muted); font:600 13px Inter,sans-serif; padding:8px 20px; border-radius:999px; cursor:pointer; }
+  .tabs button.on { background:var(--purple); color:#fff; }
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin:20px 0 12px; }
+  .tile { padding:14px 18px; }
+  .tile .l { font-size:12px; color:var(--muted); }
+  .tile .v { font-family:var(--mono); font-size:26px; font-weight:600; }
+  .row { display:grid; gap:12px; margin-bottom:12px; }
+  .cm { display:grid; grid-template-columns:52px 1fr 1fr; gap:6px; font-size:11px; }
+  .cm .cell { border-radius:10px; padding:16px 6px; text-align:center; font-family:var(--mono); color:var(--muted); }
+  .cm .cell b { display:block; font-size:20px; color:var(--text); }
+  .cm .ax { color:var(--muted); display:flex; align-items:center; justify-content:center; text-align:center; }
+  .chartbox { position:relative; height:200px; }
+  .formula { font-family:var(--mono); font-size:15px; color:var(--green); }
+
+  /* ================= 4. insights ================= */
+  .hints { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+  .hint { display:flex; gap:16px; align-items:flex-start; }
+  .hint .ic { flex:none; width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+              background:rgba(153,69,255,.15); color:var(--purple); font-size:18px; font-weight:800; }
+  .hint .t { font-size:12px; color:var(--purple); font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+  .hint .m { font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:6px; }
+
+  /* ================= 5. how it works ================= */
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; counter-reset:s; }
+  .step { position:relative; }
+  .step::before { counter-increment:s; content:'0' counter(s); font-family:var(--mono); color:var(--purple); font-size:13px; display:block; margin-bottom:8px; }
+  .step:not(:last-child)::after { content:'→'; position:absolute; right:-13px; top:50%; transform:translateY(-50%); color:var(--purple); font-size:16px; z-index:2; }
+  .step b { display:block; font-size:17px; margin-bottom:4px; }
+  .step p { color:var(--muted); font-size:13px; }
+  .roadmap { margin-top:32px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .roadmap .lbl { font-family:var(--mono); font-size:12px; color:var(--amber); border:1px solid rgba(255,176,32,.45); padding:5px 12px; border-radius:999px; }
+
+  /* ================= 6. footer ================= */
+  footer { padding:28px 6vw 40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV + DATA BANNER ================= -->
+<nav>
+  <a class="logo" href="#hero"><i></i>RedMule</a>
+  <span class="live" id="live">Live results</span>
+  <div class="links">
+    <a href="#hero">Graph</a><a href="#flip">The flip</a><a href="#dev">Metrics</a><a href="#insights">Insights</a><a href="#how">How it works</a>
+  </div>
+</nav>
+<div id="banner">Sample data: run the backend to load real results</div>
+
+<!-- ================= 1. HERO: devnet transaction graph ================= -->
+<section id="hero">
+  <div id="graph"></div>
+  <div class="hero-ov">
+    <h1>RedMule</h1>
+    <div class="tag">A test you can see lies.</div>
+    <span class="badge" id="badge">Real Solana devnet transactions</span>
+  </div>
+  <div class="hero-bar">
+    <label class="switch"><input type="checkbox" id="privacy"><span class="k"></span>Private mode (Privacy Rings)</label>
+    <span class="legend"><span><i class="dot" style="background:var(--red)"></i>fraud score ≥ 0.5</span><span><i class="dot" style="background:var(--grey)"></i>&lt; 0.5</span></span>
+    <span id="txChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+  </div>
+  <div class="scroll-cue">scroll ↓</div>
+</section>
+
+<!-- ================= 2. THE FLIP: practice vs hidden exam ================= -->
+<section id="flip">
+  <div class="kicker">The flip</div>
+  <h2>Perfect at practice. Then the hidden exam.</h2>
+  <p class="sub">Two detectors, same fraud pattern. The exam is generated fresh from a secret seed, so it can't be memorised.</p>
+  <div class="flip" id="flipBody"></div>
+</section>
+
+<!-- ================= 3. DEVELOPER METRICS ================= -->
+<section id="dev">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px">
+    <div><div class="kicker">Developer metrics</div><h2>What the exam measured</h2>
+      <p class="sub" style="margin:0">Wallet-level results on the hidden exam, threshold 0.5.</p></div>
+    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="row" id="row1"></div>
+  <div class="row" id="row2" style="grid-template-columns:1.25fr 1fr"></div>
+</section>
+
+<!-- ================= 4. INSIGHTS ================= -->
+<section id="insights" style="min-height:70vh">
+  <div class="kicker">Insights</div>
+  <h2>What to fix next</h2>
+  <p class="sub">Generated from where each model failed on the exam.</p>
+  <div class="hints" id="hints"></div>
+</section>
+
+<!-- ================= 5. HOW IT WORKS + ROADMAP ================= -->
+<section id="how" style="min-height:80vh">
+  <div class="kicker">How it works</div>
+  <h2>Four steps, no cramming</h2>
+  <p class="sub">The detector never sees the exam before it is scored.</p>
+  <div class="steps">
+    <div class="card step"><b>Generate synthetic data</b><p>Fan-out / fan-in mule rings plus honest look-alikes: payroll, exchange sweeps, P2P.</p></div>
+    <div class="card step"><b>Train detector</b><p>Model A on unrandomised data, Model B on randomised data.</p></div>
+    <div class="card step"><b>Hidden exam (new every run)</b><p>A shifted, harder generator with a secret seed. Labels never touch disk.</p></div>
+    <div class="card step"><b>Insights</b><p>Value-weighted score, overfit gap and concrete hints on what to fix.</p></div>
+  </div>
+  <div class="roadmap"><span class="lbl">Roadmap</span>
+    <span class="chip">MCP server for Claude Code / Cursor</span><span class="chip">Remote exam server</span>
+    <span class="chip">Cheat scanner</span><span class="chip">More fraud types</span><span class="chip">Company schema mapping</span></div>
+</section>
+
+<!-- ================= 6. FOOTER ================= -->
+<footer>Synthetic data generated locally. Exam runs locally today (remote in production).
+  Graph shows real Solana devnet transactions. Devnet test SOL only.</footer>
+
+<script>
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s) => document.querySelector(s);
+const num = (v) => typeof v === 'number' && isFinite(v);
+const short = (a) => a.length > 12 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 1) => num(v) ? (v * 100).toFixed(d) + '%' : '—';
+const fix = (v, d) => num(v) ? v.toFixed(d) : '—';
+const scoreColor = (s) => s >= 80 ? 'var(--green)' : s >= 50 ? 'var(--amber)' : 'var(--red)';
+const wait = (ms) => new Promise((r) => setTimeout(r, REDUCED ? 0 : ms));
+
+// ================= SAMPLE DATA (used only when backend files are missing) =================
+const SAMPLE_RESULTS = { private_mode: true, models: {
+  A: { practice: 100, exam: 0, overfit_gap: 100, escaped_value: 3837413,
+       feature_importance: [{ feature: 'age_seconds', weight: 0.98 }, { feature: 'in_degree', weight: 0.01 }, { feature: 'same_second_cohort', weight: 0.01 }],
+       hints: ['Missing many mule wallets: train on randomised timing',
+               'Private mode: amount-based features are blind. Rely on network shape and timing.'] },
+  B: { practice: 99.8, exam: 86.1, overfit_gap: 13.7, escaped_value: 524374,
+       precision: 0.99, recall: 0.90, f1: 0.95, confusion: { tp: 3846, fp: 7, tn: 4228, fn: 419 },
+       feature_importance: [{ feature: 'age_seconds', weight: 0.56 }, { feature: 'shared_funder_count', weight: 0.28 },
+                            { feature: 'tx_in_count', weight: 0.07 }, { feature: 'median_hop_gap_s', weight: 0.05 }],
+       hints: ['Private mode: amount-based features are blind. Rely on network shape and timing.'] } } };
+function sampleGraph() {
+  const tx = [], scores = [{ wallet: 'SRCa9xQ2', fraud_score: '0.3' }, { wallet: 'COLk7hZm', fraud_score: '0.95' }];
+  for (let i = 1; i <= 12; i++) {
+    const m = 'MUL' + String(i).padStart(2, '0') + 'b4' + 'xyzwvutsrqpo'[i - 1];
+    scores.push({ wallet: m, fraud_score: '0.95' });
+    tx.push({ from_wallet: 'SRCa9xQ2', to_wallet: m, amount: '0.002', tx_id: '' });
+    tx.push({ from_wallet: m, to_wallet: 'COLk7hZm', amount: '0.002', tx_id: '' });
+  }
+  return { tx, scores };
+}
+
+// ================= DATA LOADING =================
+async function load(path, kind) {
+  try {
+    const r = await fetch(path, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const t = await r.text();
+    return kind === 'json' ? JSON.parse(t) : parseCSV(t);
+  } catch { return null; }
+}
+function parseCSV(t) {
+  const [head, ...rows] = t.trim().split(/\r?\n/);
+  const cols = head.split(',').map((c, i) => c.trim() || (i === 0 ? 'wallet' : 'col' + i));
+  const out = rows.filter(Boolean).map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.trim()])));
+  return out.length ? out : null;
+}
+
+// count-up animation (jumps straight to the end with reduced motion)
+function countUp(el, from, to, ms, fmt, onStep) {
+  if (REDUCED) { el.textContent = fmt(to); onStep?.(to); return Promise.resolve(); }
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      el.textContent = fmt(v); onStep?.(v);
+      k < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const onVisible = (el, fn) => new IntersectionObserver((es, o) => {
+  if (es[0].isIntersecting) { o.disconnect(); fn(); }
+}, { threshold: 0.35 }).observe(el);
+
+// ================= 1. HERO GRAPH =================
+function buildHero({ tx, scores }, real) {
+  const score = Object.fromEntries(scores.map((r) => [r.wallet, parseFloat(r.fraud_score)]));
+  const nodes = new Map(), links = [];
+  const node = (id) => nodes.get(id) || nodes.set(id, { id, deg: 0, sent: 0, recv: 0, score: num(score[id]) ? score[id] : null }).get(id);
+  for (const r of tx) {
+    if (!r.from_wallet || !r.to_wallet) continue;
+    const a = node(r.from_wallet), b = node(r.to_wallet), amt = parseFloat(r.amount) || 0;
+    a.deg++; b.deg++; a.sent += amt; b.recv += amt;
+    links.push({ source: a.id, target: b.id, amount: amt });
+  }
+  let priv = false;
+  const particle = () => () => priv ? '#7A7A8C' : '#14F195';
+  const label = () => (n) => `${short(n.id)}<br>fraud score: <b style="color:${n.score >= 0.5 ? '#FF4D6D' : '#9FB0D4'}">${n.score == null ? 'n/a' : n.score.toFixed(2)}</b>` +
+    (priv ? '<br>amounts hidden (private mode)' : `<br>sent ${n.sent.toFixed(3)} SOL · recv ${n.recv.toFixed(3)} SOL`) +
+    (real ? '<br><span style="color:#8A8AA3">click to open in explorer</span>' : '');
+  const G = ForceGraph3D({ controlType: 'orbit' })($('#graph'))
+    .width(innerWidth).height(innerHeight)
+    .backgroundColor('rgba(0,0,0,0)')
+    .showNavInfo(false)
+    .graphData({ nodes: [...nodes.values()], links })
+    .nodeVal((n) => 2 + n.deg * 1.4)
+    .nodeResolution(24)
+    .nodeOpacity(0.95)
+    .nodeColor((n) => n.score >= 0.5 ? '#FF4D6D' : '#6B7FA8')
+    .nodeLabel(label())
+    .linkColor(() => 'rgba(153,69,255,0.4)')
+    .linkWidth(0.6)
+    .linkDirectionalParticles(REDUCED ? 0 : 3)
+    .linkDirectionalParticleSpeed(0.006)
+    .linkDirectionalParticleWidth(2.4)
+    .linkDirectionalParticleColor(particle());
+  if (real) G.onNodeClick((n) => window.open(`https://explorer.solana.com/address/${encodeURIComponent(n.id)}?cluster=devnet`, '_blank', 'noopener'));
+  const c = G.controls();
+  c.autoRotate = !REDUCED; c.autoRotateSpeed = 0.7; c.enableZoom = false;
+  G.cameraPosition({ x: 90, y: 0, z: 240 });   // nudge right so the title stays readable
+  addEventListener('resize', () => G.width(innerWidth).height(innerHeight));
+  $('#privacy').addEventListener('change', (e) => { priv = e.target.checked; G.linkDirectionalParticleColor(particle()).nodeLabel(label()); });
+  if (real) {
+    $('#badge').style.display = 'inline-flex';
+    [...new Set(tx.map((r) => r.tx_id).filter(Boolean))].forEach((sig, i) => $('#txChips').insertAdjacentHTML('beforeend',
+      `<a class="chip mono" target="_blank" rel="noopener" href="https://explorer.solana.com/tx/${encodeURIComponent(sig)}?cluster=devnet">tx ${i + 1} · ${short(sig)} ↗</a>`));
+  }
+}
+
+// ================= 2. THE FLIP =================
+function buildFlip(R) {
+  const title = { A: 'Model A: trained on unrandomised data', B: 'Model B: trained on randomised data' };
+  const body = $('#flipBody');
+  body.innerHTML = ['A', 'B'].map((k) => `<div class="card" id="flip${k}"><h3>${title[k]}</h3>
+      <div class="phase">Practice score</div><div class="big">0.0</div><div class="gap"></div>
+      <div class="escaped">Fraud value escaped<b>$0</b></div></div>`).join('');
+  onVisible(body, () => ['A', 'B'].forEach(async (k) => {
+    const m = R.models?.[k] || {}, card = $('#flip' + k), big = card.querySelector('.big'), ph = card.querySelector('.phase');
+    if (!num(m.practice) || !num(m.exam)) { big.textContent = '—'; return; }
+    const paint = (v) => { big.style.color = scoreColor(v); };
+    await countUp(big, 0, m.practice, 1000, (v) => v.toFixed(1), paint);
+    await wait(600);
+    ph.textContent = 'Hidden exam score'; ph.style.color = 'var(--text)';
+    await countUp(big, m.practice, m.exam, 1200, (v) => v.toFixed(1), paint);
+    const gap = num(m.overfit_gap) ? m.overfit_gap : Math.max(0, m.practice - m.exam);
+    card.querySelector('.gap').innerHTML = `Overfit gap: <b style="color:${gap >= 20 ? 'var(--red)' : 'var(--amber)'}">${gap.toFixed(1)} points</b>`;
+    if (num(m.escaped_value)) countUp(card.querySelector('.escaped b'), 0, m.escaped_value, 1800, usd);
+    else card.querySelector('.escaped b').textContent = '—';
+  }));
+}
+
+// ================= 3. DEVELOPER METRICS =================
+Chart.defaults.color = '#8A8AA3';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+if (REDUCED) Chart.defaults.animation = false;
+const charts = [];
+
+function buildDev(R, k) {
+  charts.splice(0).forEach((c) => c.destroy());
+  const m = R.models?.[k] || {};
+  // metric tiles
+  const tiles = [['Precision', pct(m.precision)], ['Recall', pct(m.recall)], ['F1', fix(m.f1, 3)], ['Accuracy', pct(m.accuracy)],
+                 ['False-alarm rate', pct(m.false_alarm_rate, 2)], ['Escape rate (value-weighted)', pct(m.escape_rate)]];
+  $('#tiles').innerHTML = tiles.map(([l, v]) => `<div class="card tile"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+
+  // row 1: confusion matrix + PR curve + score histogram (charts only if present)
+  const cards = [], c = m.confusion;
+  if (c && ['tp', 'fp', 'tn', 'fn'].every((x) => num(c[x]))) {
+    const max = Math.max(c.tp, c.fp, c.tn, c.fn, 1);
+    const cell = (v, lbl, good) => `<div class="cell" style="background:rgba(${good ? '20,241,149' : '255,77,109'},${(0.08 + 0.5 * v / max).toFixed(2)})"><b>${v.toLocaleString()}</b>${lbl}</div>`;
+    cards.push(['300px', `<div class="card"><h4>Confusion matrix</h4><div class="cm"><div></div><div class="ax">predicted fraud</div><div class="ax">predicted honest</div>
+      <div class="ax">fraud</div>${cell(c.tp, 'TP', true)}${cell(c.fn, 'FN', false)}<div class="ax">honest</div>${cell(c.fp, 'FP', false)}${cell(c.tn, 'TN', true)}</div></div>`]);
+  } else cards.push(['300px', `<div class="card"><h4>Confusion matrix</h4><p class="na">Not in results for Model ${k}.</p></div>`]);
+  const hasPR = Array.isArray(m.pr_curve) && m.pr_curve.length;
+  const hasHist = m.score_hist && Array.isArray(m.score_hist.fraud) && Array.isArray(m.score_hist.honest);
+  if (hasPR) cards.push(['1fr', `<div class="card"><h4>Precision–recall curve</h4><div class="chartbox"><canvas id="prChart"></canvas></div></div>`]);
+  if (hasHist) cards.push(['1fr', `<div class="card"><h4>Score distribution</h4><div class="chartbox"><canvas id="histChart"></canvas></div></div>`]);
+  if (!hasPR && !hasHist) cards.push(['1fr', `<div class="card"><h4>Curves</h4><p class="na">PR curve and score histogram appear when results.json includes pr_curve and score_hist.</p></div>`]);
+  $('#row1').style.gridTemplateColumns = cards.map((x) => x[0]).join(' ');
+  $('#row1').innerHTML = cards.map((x) => x[1]).join('');
+
+  // row 2: feature weights + formula
+  const fi = (m.feature_importance || []).filter((f) => f && num(f.weight)).sort((a, b) => b.weight - a.weight);
+  const calc = num(m.escape_rate) && num(m.false_alarm_rate) && num(m.exam)
+    ? `<div class="mono" style="margin-top:14px;font-size:14px">Model ${k}: 100 × (1 − ${m.escape_rate}) × (1 − ${m.false_alarm_rate}) = <b style="color:${scoreColor(m.exam)}">${m.exam.toFixed(1)}</b></div>` : '';
+  $('#row2').innerHTML = `<div class="card"><h4>Feature weights</h4>${fi.length ? `<div class="chartbox" style="height:${Math.max(150, fi.length * 30)}px"><canvas id="featChart"></canvas></div>` : '<p class="na">No feature weights in results.</p>'}</div>
+    <div class="card"><h4>How the score works</h4><div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms)</div>
+      <p class="sub" style="margin:14px 0 0;font-size:14px"><b style="color:var(--text)">escape</b>: share of fraud <i>value</i> that went unflagged.
+      <b style="color:var(--text)">false alarms</b>: share of honest wallets flagged. One missed whale costs more than many missed minnows.</p>${calc}</div>`;
+
+  if (hasPR) charts.push(new Chart($('#prChart'), { type: 'scatter',
+    data: { datasets: [{ data: m.pr_curve.map((p) => ({ x: p.recall, y: p.precision, t: p.threshold })), showLine: true,
+      borderColor: '#9945FF', backgroundColor: '#9945FF', pointRadius: 3, tension: 0.2 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (x) => `t=${x.raw.t}  P=${fix(x.raw.y, 3)}  R=${fix(x.raw.x, 3)}` } } },
+      scales: { x: { min: 0, max: 1, title: { display: true, text: 'recall' } }, y: { min: 0, max: 1.02, title: { display: true, text: 'precision' } } } } }));
+  if (hasHist) {
+    const h = m.score_hist, n = h.fraud.length;
+    const labels = Array.from({ length: n }, (_, i) => num(h.bins?.[i]) ? h.bins[i].toFixed(2) : (i / n).toFixed(2));
+    charts.push(new Chart($('#histChart'), { type: 'bar',
+      data: { labels, datasets: [{ label: 'fraud', data: h.fraud, backgroundColor: 'rgba(255,77,109,0.6)', grouped: false },
+                                 { label: 'honest', data: h.honest, backgroundColor: 'rgba(107,127,168,0.55)', grouped: false }] },
+      options: { maintainAspectRatio: false, barPercentage: 1, categoryPercentage: 1, plugins: { legend: { labels: { boxWidth: 10 } } },
+        scales: { x: { title: { display: true, text: 'fraud score' }, ticks: { maxTicksLimit: 6 } },
+                  y: { type: 'logarithmic', title: { display: true, text: 'wallets (log)' } } } } }));
+  }
+  if (fi.length) {
+    const quirk = (i) => k === 'A' && i === 0;
+    charts.push(new Chart($('#featChart'), { type: 'bar',
+      data: { labels: fi.map((f, i) => quirk(i) ? [f.feature, '← Learned a simulator quirk, not fraud'] : f.feature),
+        datasets: [{ data: fi.map((f) => f.weight), borderRadius: 4, backgroundColor: fi.map((_, i) => quirk(i) ? '#FF4D6D' : '#9945FF') }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 1 }, y: { ticks: { color: (x) => quirk(x.index) ? '#FF4D6D' : '#C9C9DA' } } } } }));
+  }
+}
+
+// ================= 4. INSIGHTS =================
+function buildHints(R) {
+  const seen = new Map();
+  for (const k of ['A', 'B']) for (const h of R.models?.[k]?.hints || []) seen.set(h, [...(seen.get(h) || []), k]);
+  $('#hints').innerHTML = [...seen].map(([h, ms], i) => `<div class="card hint"><div class="ic">${i + 1}</div>
+    <div><div class="t">What to fix next</div><div class="m">Model ${ms.join(' + ')}</div>${h}</div></div>`).join('')
+    || '<div class="card na">No hints: every check passed.</div>';
+}
+
+// active nav link while scrolling
+const navObs = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) document.querySelectorAll('nav .links a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
+
+// ================= BOOT =================
+(async () => {
+  const [results, tx, scores] = await Promise.all([load('../results.json', 'json'), load('../devnet_tx.csv'), load('../devnet_scores.csv')]);
+  const realResults = !!(results && results.models), realGraph = !!(tx && scores);
+  const R = realResults ? results : SAMPLE_RESULTS;
+  if (realResults && realGraph) $('#live').style.display = 'inline-flex';
+  else {
+    const miss = [!realResults && 'results.json', !tx && 'devnet_tx.csv', !scores && 'devnet_scores.csv'].filter(Boolean);
+    $('#banner').textContent = `Sample data: run the backend to load real results (missing: ${miss.join(', ')})`;
+    $('#banner').style.display = 'block';
+  }
+  try { buildHero(realGraph ? { tx, scores } : sampleGraph(), realGraph); }
+  catch (e) { console.warn('Graph could not render:', e); }
+  buildFlip(R);
+  buildDev(R, 'A');
+  buildHints(R);
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    buildDev(R, b.dataset.m);
+  }));
+})();
+</script>
+</body>
+</html>

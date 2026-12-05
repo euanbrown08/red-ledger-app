@@ -1,0 +1,17 @@
+{
+  "name": "red-ledger-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "mcp:build": "npm --prefix mcp-server install && npm --prefix mcp-server run build",
+    "mcp:start": "node mcp-server/dist/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@solana/web3.js": "^1.99.0"
+  }
+}

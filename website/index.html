@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedMule: find the fraud your detector misses</title>
+<meta name="description" content="RedMule runs a hidden exam against your wallet or exchange fraud model, shows which attacks get through, and generates labelled training data to close the gap.">
+<meta property="og:title" content="RedMule: find the fraud your detector misses">
+<meta property="og:description" content="Red-team testing for crypto fraud detection on Solana.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0B0C0E}
+a{color:#E8E8E3;text-decoration:none}a:hover{color:#FF4D3D}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.gridbg{background-image:linear-gradient(#16181C 1px,transparent 1px),linear-gradient(90deg,#16181C 1px,transparent 1px);background-size:48px 48px}
+.btn:hover{filter:brightness(1.12)}.ghost:hover{border-color:#E8E8E3 !important;color:#E8E8E3}
+.toggle:focus-visible,.btn:focus-visible,.ghost:focus-visible,a:focus-visible{outline:2px solid #FF4D3D;outline-offset:3px}
+@media (max-width:720px){.wrap{padding:0 20px}.glabels{display:none !important}.h1{font-size:44px !important}.h2{font-size:32px !important}}
+</style>
+<style>html{scroll-behavior:smooth}</style>
+</head>
+<body>
+<div style="background: #0B0C0E; color: #E8E8E3; font-family: 'Geist', system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased">
+
+<div class="mono" style="border-bottom: 1px solid #1E2126; font-size: 12px; color: #9AA0A8; letter-spacing: 0.04em">
+<div class="wrap" style="display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap">
+<span>NEW · Exams now run in private mode, for Solana Privacy Rings</span>
+<span>Built at Solana · Money That Moves</span>
+</div>
+</div>
+
+<header class="wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 22px; padding-bottom: 22px; flex-wrap: wrap">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 19px; letter-spacing: -0.02em" aria-label="RedMule home">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" fill="none" stroke="#FF4D3D" stroke-width="2"></rect><path d="M6 13L13 7M6 13L13 19M13 7L20 13M13 19L20 13" stroke="#E8E8E3" stroke-width="1.5" fill="none"></path><circle cx="6" cy="13" r="2.5" fill="#FF4D3D"></circle><circle cx="20" cy="13" r="2.5" fill="#E8E8E3"></circle></svg>
+<span>RedMule</span>
+</a>
+<nav aria-label="Main" style="display: flex; gap: 28px; font-size: 14px; color: #B9BDC4; flex-wrap: wrap">
+<a href="#how">How it works</a>
+<a href="#coverage">Coverage map</a>
+<a href="#exam">The exam</a>
+<a href="#types">Fraud types</a>
+<a href="#safety">Safety</a>
+<a href="#docs">Docs</a>
+</nav>
+<div style="display: flex; gap: 10px; align-items: center">
+<a class="ghost" href="#docs" style="font-size: 14px; padding: 11px 16px; border: 1px solid #2A2E35; color: #B9BDC4">GitHub</a>
+<a class="btn" href="#cta" style="font-size: 14px; font-weight: 600; padding: 12px 18px; background: #FF4D3D; color: #0B0C0E">Run the exam</a>
+</div>
+</header>
+
+<section id="top" class="gridbg" style="border-top: 1px solid #1E2126; border-bottom: 1px solid #1E2126">
+<div class="wrap" style="padding-top: 96px; padding-bottom: 56px">
+<p class="mono" style="margin: 0 0 28px; font-size: 13px; letter-spacing: 0.12em; color: #FF4D3D">RED-TEAM TESTING FOR CRYPTO FRAUD DETECTION</p>
+<h1 class="h1" style="margin: 0; font-size: 84px; line-height: 0.98; letter-spacing: -0.045em; font-weight: 600; max-width: 980px">Find the fraud your detector misses.</h1>
+<p style="margin: 32px 0 0; font-size: 20px; line-height: 1.5; color: #B9BDC4; max-width: 680px">RedMule runs a hidden exam against your wallet or exchange fraud model, shows which attacks get through, and generates labelled training data to close the gap. In your data format, straight from your coding agent.</p>
+<div style="display: flex; gap: 12px; margin-top: 40px; flex-wrap: wrap; align-items: center">
+<a class="btn" href="#cta" style="font-size: 16px; font-weight: 600; padding: 16px 24px; background: #FF4D3D; color: #0B0C0E">Run the exam</a>
+<a class="ghost" href="#how" style="font-size: 16px; padding: 15px 22px; border: 1px solid #2A2E35; color: #E8E8E3">See how it works →</a>
+<span class="mono" style="font-size: 12px; color: #9AA0A8; margin-left: 8px">MCP server · Claude Code · Cursor · Devin</span>
+</div>
+
+<div style="margin-top: 72px; border: 1px solid #23262C; background: #0E0F12">
+<div class="mono" style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid #23262C; font-size: 12px; color: #9AA0A8">
+<span><span style="color: #FF4D3D">●</span>  scenario fan_out_fan_in · multi_layer · simulated on localnet</span>
+<span>t+0.0s → cash-out t+4.1s</span>
+</div>
+<div style="position: relative; padding: 44px 20px 20px">
+<div class="glabels mono" style="position: absolute; top: 16px; left: 20px; right: 20px; height: 16px; font-size: 11px; color: #9AA0A8; letter-spacing: 0.06em">
+<span style="position: absolute; left: 5%; transform: translateX(-50%)">SOURCE</span>
+<span style="position: absolute; left: 27.5%; transform: translateX(-50%)">LAYER 1 · 12</span>
+<span style="position: absolute; left: 53.3%; transform: translateX(-50%)">LAYER 2 · 48 MULES</span>
+<span style="position: absolute; left: 77.5%; transform: translateX(-50%); color: #FF4D3D">COLLECTOR</span>
+<span style="position: absolute; left: 94.2%; transform: translateX(-50%)">CASH-OUT</span>
+</div>
+<svg viewBox="0 0 1200 380" width="100%" aria-hidden="true" style="display: block"><path d="M60 190L330 40 M60 190L330 67 M60 190L330 95 M60 190L330 122 M60 190L330 149 M60 190L330 176 M60 190L330 204 M60 190L330 231 M60 190L330 258 M60 190L330 285 M60 190L330 313 M60 190L330 340 M330 40L635 22 M330 40L630 29 M330 40L644 36 M330 40L628 43 M330 67L641 51 M330 67L636 58 M330 67L628 65 M330 67L640 72 M330 95L627 79 M330 95L638 86 M330 95L628 93 M330 95L629 101 M330 122L638 108 M330 122L649 115 M330 122L629 122 M330 122L632 129 M330 149L644 136 M330 149L653 144 M330 149L642 151 M330 149L637 158 M330 176L653 165 M330 176L627 172 M330 176L650 179 M330 176L634 186 M330 204L630 194 M330 204L629 201 M330 204L635 208 M330 204L649 215 M330 231L631 222 M330 231L642 229 M330 231L644 236 M330 231L636 244 M330 258L641 251 M330 258L628 258 M330 258L628 265 M330 258L632 272 M330 285L645 279 M330 285L638 287 M330 285L635 294 M330 285L642 301 M330 313L639 308 M330 313L634 315 M330 313L648 322 M330 313L646 329 M330 340L633 337 M330 340L642 344 M330 340L641 351 M330 340L651 358 M635 22L930 190 M630 29L930 190 M644 36L930 190 M628 43L930 190 M641 51L930 190 M636 58L930 190 M628 65L930 190 M640 72L930 190 M627 79L930 190 M638 86L930 190 M628 93L930 190 M629 101L930 190 M638 108L930 190 M649 115L930 190 M629 122L930 190 M632 129L930 190 M644 136L930 190 M653 144L930 190 M642 151L930 190 M637 158L930 190 M653 165L930 190 M627 172L930 190 M650 179L930 190 M634 186L930 190 M630 194L930 190 M629 201L930 190 M635 208L930 190 M649 215L930 190 M631 222L930 190 M642 229L930 190 M644 236L930 190 M636 244L930 190 M641 251L930 190 M628 258L930 190 M628 265L930 190 M632 272L930 190 M645 279L930 190 M638 287L930 190 M635 294L930 190 M642 301L930 190 M639 308L930 190 M634 315L930 190 M648 322L930 190 M646 329L930 190 M633 337L930 190 M642 344L930 190 M641 351L930 190 M651 358L930 190" stroke="#3A3E46" stroke-width="1" fill="none"></path><path d="M930 190L1130 110M930 190L1130 270" stroke="#3A3E46" stroke-width="1" stroke-dasharray="3 4" fill="none"></path><path d="M60 190L330 231L642 229L930 190L1130 190" stroke="#FF4D3D" stroke-width="2" fill="none"></path><circle cx="330" cy="40" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="67" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="95" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="122" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="149" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="176" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="204" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="231" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="258" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="285" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="313" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="330" cy="340" r="4" fill="#0B0C0E" stroke="#9AA0A8" stroke-width="1.25"></circle><circle cx="635" cy="22" r="3" fill="#6B717B"></circle><circle cx="630" cy="29" r="3" fill="#6B717B"></circle><circle cx="644" cy="36" r="3" fill="#6B717B"></circle><circle cx="628" cy="43" r="3" fill="#6B717B"></circle><circle cx="641" cy="51" r="3" fill="#6B717B"></circle><circle cx="636" cy="58" r="3" fill="#6B717B"></circle><circle cx="628" cy="65" r="3" fill="#6B717B"></circle><circle cx="640" cy="72" r="3" fill="#6B717B"></circle><circle cx="627" cy="79" r="3" fill="#6B717B"></circle><circle cx="638" cy="86" r="3" fill="#6B717B"></circle><circle cx="628" cy="93" r="3" fill="#6B717B"></circle><circle cx="629" cy="101" r="3" fill="#6B717B"></circle><circle cx="638" cy="108" r="3" fill="#6B717B"></circle><circle cx="649" cy="115" r="3" fill="#6B717B"></circle><circle cx="629" cy="122" r="3" fill="#6B717B"></circle><circle cx="632" cy="129" r="3" fill="#6B717B"></circle><circle cx="644" cy="136" r="3" fill="#6B717B"></circle><circle cx="653" cy="144" r="3" fill="#6B717B"></circle><circle cx="642" cy="151" r="3" fill="#6B717B"></circle><circle cx="637" cy="158" r="3" fill="#6B717B"></circle><circle cx="653" cy="165" r="3" fill="#6B717B"></circle><circle cx="627" cy="172" r="3" fill="#6B717B"></circle><circle cx="650" cy="179" r="3" fill="#6B717B"></circle><circle cx="634" cy="186" r="3" fill="#6B717B"></circle><circle cx="630" cy="194" r="3" fill="#6B717B"></circle><circle cx="629" cy="201" r="3" fill="#6B717B"></circle><circle cx="635" cy="208" r="3" fill="#6B717B"></circle><circle cx="649" cy="215" r="3" fill="#6B717B"></circle><circle cx="631" cy="222" r="3" fill="#6B717B"></circle><circle cx="642" cy="229" r="3" fill="#6B717B"></circle><circle cx="644" cy="236" r="3" fill="#6B717B"></circle><circle cx="636" cy="244" r="3" fill="#6B717B"></circle><circle cx="641" cy="251" r="3" fill="#6B717B"></circle><circle cx="628" cy="258" r="3" fill="#6B717B"></circle><circle cx="628" cy="265" r="3" fill="#6B717B"></circle><circle cx="632" cy="272" r="3" fill="#6B717B"></circle><circle cx="645" cy="279" r="3" fill="#6B717B"></circle><circle cx="638" cy="287" r="3" fill="#6B717B"></circle><circle cx="635" cy="294" r="3" fill="#6B717B"></circle><circle cx="642" cy="301" r="3" fill="#6B717B"></circle><circle cx="639" cy="308" r="3" fill="#6B717B"></circle><circle cx="634" cy="315" r="3" fill="#6B717B"></circle><circle cx="648" cy="322" r="3" fill="#6B717B"></circle><circle cx="646" cy="329" r="3" fill="#6B717B"></circle><circle cx="633" cy="337" r="3" fill="#6B717B"></circle><circle cx="642" cy="344" r="3" fill="#6B717B"></circle><circle cx="641" cy="351" r="3" fill="#6B717B"></circle><circle cx="651" cy="358" r="3" fill="#6B717B"></circle><circle cx="330" cy="231" r="5" fill="#FF4D3D"></circle><circle cx="642" cy="229" r="4.5" fill="#FF4D3D"></circle><circle cx="60" cy="190" r="9" fill="#FF4D3D"></circle><circle cx="930" cy="190" r="9" fill="#0B0C0E" stroke="#FF4D3D" stroke-width="2.5"></circle><rect x="1122" y="102" width="16" height="16" fill="none" stroke="#6B717B" stroke-width="1.25"></rect><rect x="1120" y="180" width="20" height="20" fill="#FF4D3D"></rect><rect x="1122" y="262" width="16" height="16" fill="none" stroke="#6B717B" stroke-width="1.25"></rect></svg>
+</div>
+<div class="mono" style="display: flex; gap: 0; flex-wrap: wrap; border-top: 1px solid #23262C; font-size: 12px; color: #9AA0A8">
+<div style="flex: 1 1 220px; padding: 14px 20px; border-right: 1px solid #23262C">kyc_status <span style="color: #E8E8E3">none</span> on 61 of 62 wallets</div>
+<div style="flex: 1 1 220px; padding: 14px 20px; border-right: 1px solid #23262C">amounts <span style="color: #E8E8E3">hidden</span> (private mode)</div>
+<div style="flex: 1 1 220px; padding: 14px 20px">flagged <span style="color: #FF4D3D">0 of 62</span> before cash-out</div>
+</div>
+</div>
+<p class="mono" style="margin: 14px 0 0; font-size: 11px; color: #9AA0A8">Illustrative scenario from the RedMule generator.</p>
+</div>
+</section>
+
+<section class="wrap" aria-label="Who it's for" style="padding-top: 40px; padding-bottom: 40px; display: flex; gap: 20px 40px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid #1E2126">
+<span class="mono" style="font-size: 12px; letter-spacing: 0.1em; color: #9AA0A8">BUILT FOR SECURITY TEAMS AT</span>
+<span style="font-size: 18px; font-weight: 500; color: #E8E8E3">Wallets</span>
+<span style="font-size: 18px; font-weight: 500; color: #E8E8E3">Exchanges &amp; custody</span>
+<span style="font-size: 18px; font-weight: 500; color: #E8E8E3">Payment apps</span>
+<span style="font-size: 18px; font-weight: 500; color: #E8E8E3">Agent payments</span>
+<span style="font-size: 18px; font-weight: 500; color: #E8E8E3">Privacy Ring builders</span>
+</section>
+
+<section class="wrap" aria-labelledby="why" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">WHY NOW</p>
+<h2 id="why" class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600; max-width: 820px">Fraud on Solana moves faster than your blocklist, and there's nothing labelled to train on.</h2>
+<div style="display: flex; flex-wrap: wrap; margin-top: 64px; border-top: 1px solid #23262C">
+<div style="flex: 1 1 250px; padding: 32px 28px 8px 0">
+<div style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em">$36M</div>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">of Solana assets drained from Upbit's hot wallet on 27 Nov 2025.</p>
+<p class="mono" style="margin: 10px 0 0; font-size: 11px; color: #9AA0A8">Source: Decrypt</p>
+</div>
+<div style="flex: 1 1 250px; padding: 32px 28px 8px 0">
+<div style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em">100+</div>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">exploiter addresses the stolen funds were traced through, before a swap to USDC and a bridge out.</p>
+<p class="mono" style="margin: 10px 0 0; font-size: 11px; color: #9AA0A8">Source: Decrypt, The Block</p>
+</div>
+<div style="flex: 1 1 250px; padding: 32px 28px 8px 0">
+<div style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em; color: #FF4D3D">0</div>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">public, labelled Solana laundering datasets we could find. Banks and Bitcoin have them. Solana doesn't.</p>
+</div>
+<div style="flex: 1 1 250px; padding: 32px 0 8px 0">
+<div style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em">Amounts</div>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">went dark when Privacy Rings launched on 10 Nov 2026. Shape and timing are what's left to detect on.</p>
+<p class="mono" style="margin: 10px 0 0; font-size: 11px; color: #9AA0A8">Source: Helius</p>
+</div>
+</div>
+</section>
+
+<section id="how" style="border-top: 1px solid #1E2126; background: #0E0F12">
+<div class="wrap" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">HOW IT WORKS</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">One loop. Four commands.</h2>
+<p style="margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 640px">Bring the detector you already run: an ML model, rules, or both. RedMule tests it, finds the holes, and feeds it the data to fix them.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 1px; margin-top: 56px; background: #23262C; border: 1px solid #23262C">
+<div style="flex: 1 1 250px; background: #0E0F12; padding: 32px 28px">
+<div class="mono" style="font-size: 13px; color: #FF4D3D">01</div>
+<h3 style="margin: 40px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Test</h3>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">RedMule streams a fresh, hidden exam through your detector in time order.</p>
+<p class="mono" style="margin: 28px 0 0; font-size: 12px; color: #9AA0A8">&gt; test our detector</p>
+</div>
+<div style="flex: 1 1 250px; background: #0E0F12; padding: 32px 28px">
+<div class="mono" style="font-size: 13px; color: #FF4D3D">02</div>
+<h3 style="margin: 40px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Diagnose</h3>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">A coverage map shows catch rate and false alarms for every fraud type, plus which features actually carry signal.</p>
+<p class="mono" style="margin: 28px 0 0; font-size: 12px; color: #9AA0A8">&gt; where are we weak?</p>
+</div>
+<div style="flex: 1 1 250px; background: #0E0F12; padding: 32px 28px">
+<div class="mono" style="font-size: 13px; color: #FF4D3D">03</div>
+<h3 style="margin: 40px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Fill the gaps</h3>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Generate labelled training data weighted towards what you missed, in your own schema.</p>
+<p class="mono" style="margin: 28px 0 0; font-size: 12px; color: #9AA0A8">&gt; generate data for our weak spots</p>
+</div>
+<div style="flex: 1 1 250px; background: #0E0F12; padding: 32px 28px">
+<div class="mono" style="font-size: 13px; color: #FF4D3D">04</div>
+<h3 style="margin: 40px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Retest</h3>
+<p style="margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Retrain, sit a brand-new exam, and confirm the gap closed without breaking what already worked.</p>
+<p class="mono" style="margin: 28px 0 0; font-size: 12px; color: #9AA0A8">&gt; run the exam again</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="coverage" class="wrap" style="padding-top: 112px; padding-bottom: 112px">
+<div style="display: flex; flex-wrap: wrap; gap: 32px 64px; align-items: end; justify-content: space-between">
+<div style="flex: 1 1 480px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">COVERAGE MAP</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">See exactly where you're blind.</h2>
+<p style="margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 560px">Great at routing doesn't mean good at fraud. Most detectors are tuned for one attack shape and quietly miss the rest.</p>
+</div>
+<div role="group" aria-label="Report view" style="display: flex; border: 1px solid #2A2E35">
+<button class="toggle mono" type="button" id="cov-before" aria-pressed="true" style="font-size: 13px; padding: 13px 18px; border: 0; cursor: pointer; background: #E8E8E3; color: #0B0C0E">Before</button>
+<button class="toggle mono" type="button" id="cov-after" aria-pressed="false" style="font-size: 13px; padding: 13px 18px; border: 0; cursor: pointer; background: transparent; color: #B9BDC4">After targeted training</button>
+</div>
+</div>
+
+<div style="margin-top: 48px; border: 1px solid #23262C; background: #0E0F12">
+<div class="mono" style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid #23262C; font-size: 12px; color: #9AA0A8">
+<span><span class="cov-text" data-b="exam ex_7f3a · first run" data-a="exam ex_9c21 · after retrain">exam ex_7f3a · first run</span> · streaming · private mode</span>
+<span>Illustrative report</span>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 640px; padding: 8px 24px 16px">
+<div class="mono" style="display: flex; gap: 16px; padding: 14px 0; font-size: 11px; letter-spacing: 0.08em; color: #9AA0A8; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px">FRAUD TYPE</span>
+<span style="flex: 1 1 auto">CAUGHT BEFORE CASH-OUT</span>
+<span style="flex: 0 0 70px; text-align: right">CAUGHT</span>
+<span style="flex: 0 0 90px; text-align: right">FALSE ALARMS</span>
+</div>
+<div style="display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px; font-size: 15px">Routing / fan-out</span>
+<span style="flex: 1 1 auto; height: 8px; background: #1C1F24; position: relative"><span class="cov-bar" data-wb="94%" data-wa="94%" data-cb="#E8E8E3" data-ca="#E8E8E3" style="position: absolute; left: 0; top: 0; bottom: 0; width: 94%; background: #E8E8E3; transition: width 400ms ease"></span></span>
+<span class="mono cov-text" data-b="94%" data-a="94%" data-cb="#E8E8E3" data-ca="#E8E8E3" style="flex: 0 0 70px; text-align: right; font-size: 15px; color: #E8E8E3">94%</span>
+<span class="mono cov-text" data-b="2%" data-a="2%" style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #B9BDC4">2%</span>
+</div>
+<div style="display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px; font-size: 15px">Peel chain</span>
+<span style="flex: 1 1 auto; height: 8px; background: #1C1F24; position: relative"><span class="cov-bar" data-wb="71%" data-wa="76%" data-cb="#E8E8E3" data-ca="#E8E8E3" style="position: absolute; left: 0; top: 0; bottom: 0; width: 71%; background: #E8E8E3; transition: width 400ms ease"></span></span>
+<span class="mono cov-text" data-b="71%" data-a="76%" data-cb="#E8E8E3" data-ca="#E8E8E3" style="flex: 0 0 70px; text-align: right; font-size: 15px; color: #E8E8E3">71%</span>
+<span class="mono cov-text" data-b="3%" data-a="3%" style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #B9BDC4">3%</span>
+</div>
+<div style="display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px; font-size: 15px">Slow drip over hours</span>
+<span style="flex: 1 1 auto; height: 8px; background: #1C1F24; position: relative"><span class="cov-bar" data-wb="38%" data-wa="64%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: #FF4D3D; transition: width 400ms ease"></span></span>
+<span class="mono cov-text" data-b="38%" data-a="64%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="flex: 0 0 70px; text-align: right; font-size: 15px; color: #FF4D3D">38%</span>
+<span class="mono cov-text" data-b="2%" data-a="2%" style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #B9BDC4">2%</span>
+</div>
+<div style="display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px; font-size: 15px">New-sender fraud</span>
+<span style="flex: 1 1 auto; height: 8px; background: #1C1F24; position: relative"><span class="cov-bar" data-wb="22%" data-wa="81%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="position: absolute; left: 0; top: 0; bottom: 0; width: 22%; background: #FF4D3D; transition: width 400ms ease"></span></span>
+<span class="mono cov-text" data-b="22%" data-a="81%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="flex: 0 0 70px; text-align: right; font-size: 15px; color: #FF4D3D">22%</span>
+<span class="mono cov-text" data-b="9%" data-a="3%" style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #B9BDC4">9%</span>
+</div>
+<div style="display: flex; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid #1E2126">
+<span style="flex: 0 0 230px; font-size: 15px">Address poisoning</span>
+<span style="flex: 1 1 auto; height: 8px; background: #1C1F24; position: relative"><span class="cov-bar" data-wb="15%" data-wa="72%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="position: absolute; left: 0; top: 0; bottom: 0; width: 15%; background: #FF4D3D; transition: width 400ms ease"></span></span>
+<span class="mono cov-text" data-b="15%" data-a="72%" data-cb="#FF4D3D" data-ca="#E8E8E3" style="flex: 0 0 70px; text-align: right; font-size: 15px; color: #FF4D3D">15%</span>
+<span class="mono cov-text" data-b="1%" data-a="1%" style="flex: 0 0 90px; text-align: right; font-size: 15px; color: #B9BDC4">1%</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; border-top: 1px solid #23262C">
+<div style="flex: 1 1 260px; padding: 24px; border-right: 1px solid #23262C">
+<div class="mono" style="font-size: 11px; letter-spacing: 0.08em; color: #9AA0A8">REDMULE SCORE</div>
+<div style="margin-top: 8px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em"><span class="cov-text" data-b="58" data-a="86">58</span></div>
+</div>
+<div style="flex: 1 1 260px; padding: 24px; border-right: 1px solid #23262C">
+<div class="mono" style="font-size: 11px; letter-spacing: 0.08em; color: #9AA0A8">ESCAPED BEFORE CASH-OUT</div>
+<div style="margin-top: 8px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em"><span class="cov-text" data-b="$8,214" data-a="$1,960" data-cb="#FF4D3D" data-ca="#E8E8E3" style="color: #FF4D3D">$8,214</span></div>
+</div>
+<div style="flex: 1 1 260px; padding: 24px">
+<div class="mono" style="font-size: 11px; letter-spacing: 0.08em; color: #9AA0A8">NEXT STEP</div>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #E8E8E3"><span class="cov-text" data-b="Generate 10,000 targeted scenarios for new-sender fraud and address poisoning." data-a="Gaps closed and routing held at 94%. Keep the exam in CI.">Generate 10,000 targeted scenarios for new-sender fraud and address poisoning.</span></p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="exam" style="border-top: 1px solid #1E2126; background: #0E0F12">
+<div class="wrap" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">THE EXAM</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600; max-width: 760px">A test your model can't cram for.</h2>
+<p style="margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 640px">A test you can see lies. Models learn the simulator and coding agents learn the test. Every way to game RedMule's exam is already closed.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 1px; margin-top: 56px; background: #23262C; border: 1px solid #23262C">
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  read the answers</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Generated server-side</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Exam seeds and labels never leave our server. Your agent can't read what isn't there.</p>
+</div>
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  memorise the practice set</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Fresh every run</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">New wallets, token, amounts and timing every time. Single use, deleted after scoring.</p>
+</div>
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  learn the simulator</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Shifted distribution</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Exams draw from harder ranges and combinations your training data never showed.</p>
+</div>
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  flag everything</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Honest look-alikes</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Payroll, exchange sweeps and airdrops look like laundering. False alarms cost as much as misses.</p>
+</div>
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  catch it tomorrow</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Scored before cash-out</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Transactions arrive in time order. A catch only counts if it lands before the swap or bridge.</p>
+</div>
+<div style="flex: 1 1 340px; background: #0E0F12; padding: 32px 28px">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8"><span style="color: #FF4D3D">ATTEMPT</span>  hard-code the test</p>
+<h3 style="margin: 20px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em">Cheat scanner</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #B9BDC4">Flags practice wallets, mints and magic numbers in your detector code, with file and line.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="wrap" aria-label="Design facts" style="padding-top: 112px; padding-bottom: 112px; display: flex; flex-wrap: wrap; gap: 48px 64px">
+<div style="flex: 1 1 440px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; color: #9AA0A8">FACT 01</p>
+<h2 class="h2" style="margin: 0; font-size: 44px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">Money is gone in seconds.</h2>
+<p style="margin: 20px 0 0; font-size: 17px; line-height: 1.55; color: #B9BDC4">On Solana a collector can swap, bridge or off-ramp moments after the last payment lands. There's no review queue tomorrow, so detection speed is part of the score.</p>
+</div>
+<div style="flex: 1 1 440px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; color: #9AA0A8">FACT 02</p>
+<h2 class="h2" style="margin: 0; font-size: 44px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">No KYC is a signal, not a verdict.</h2>
+<p style="margin: 20px 0 0; font-size: 17px; line-height: 1.55; color: #B9BDC4">Mules are usually anonymous. So are plenty of honest users. And some attacks start from a verified account that's been compromised or rented. Every exam mixes all three.</p>
+</div>
+</section>
+
+<section id="types" style="border-top: 1px solid #1E2126">
+<div class="wrap" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">FRAUD TYPES</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">What the exam throws at you.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 48px; margin-top: 56px">
+<div style="flex: 1 1 320px">
+<p class="mono" style="margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; color: #9AA0A8">ROUTING</p>
+<div style="border-top: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Fan-out / fan-in</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">One source, thousands of mules, one collector.</div></div>
+<div style="border-top: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Multi-layer</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">Several mule layers between source and collector.</div></div>
+<div style="border-top: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Peel chain</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">Each hop forwards most of the balance and peels off a little.</div></div>
+<div style="border-top: 1px solid #23262C; border-bottom: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Round-trip</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">Money leaves and comes back through intermediaries.</div></div>
+</div>
+<div style="flex: 1 1 320px">
+<p class="mono" style="margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; color: #9AA0A8">BEYOND ROUTING</p>
+<div style="border-top: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">New-sender fraud</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">Fresh wallets with no history, used once, then gone.</div></div>
+<div style="border-top: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Address poisoning</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">Dust from a lookalike address, then a mis-sent payment.</div></div>
+<div style="border-top: 1px solid #23262C; border-bottom: 1px solid #23262C; padding: 18px 0"><div style="font-size: 17px; font-weight: 500">Post-drain dispersal</div><div style="margin-top: 6px; font-size: 14px; color: #B9BDC4">A drained wallet scattered into fresh wallets, swapped and bridged.</div></div>
+</div>
+<div style="flex: 1 1 320px">
+<p class="mono" style="margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; color: #9AA0A8">COMING NEXT</p>
+<div style="border-top: 1px solid #23262C; padding: 18px 0; color: #B9BDC4"><div style="font-size: 17px; font-weight: 500">Rug-pull exit</div></div>
+<div style="border-top: 1px solid #23262C; padding: 18px 0; color: #B9BDC4"><div style="font-size: 17px; font-weight: 500">Sybil farming</div></div>
+<div style="border-top: 1px solid #23262C; border-bottom: 1px solid #23262C; padding: 18px 0; color: #B9BDC4"><div style="font-size: 17px; font-weight: 500">Wash trading</div></div>
+<p class="mono" style="margin: 32px 0 10px; font-size: 12px; letter-spacing: 0.08em; color: #9AA0A8">APPLIED ON TOP</p>
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px">
+<span style="border: 1px solid #2A2E35; padding: 7px 10px">slow drip</span>
+<span style="border: 1px solid #2A2E35; padding: 7px 10px">camouflage</span>
+<span style="border: 1px solid #2A2E35; padding: 7px 10px">verified source</span>
+<span style="border: 1px solid #FF4D3D; color: #FF4D3D; padding: 7px 10px">private mode</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="docs" style="border-top: 1px solid #1E2126; background: #0E0F12">
+<div class="wrap" style="padding-top: 112px; padding-bottom: 112px; display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: center">
+<div style="flex: 1 1 420px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">YOUR STACK</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">Your format in. Your format out.</h2>
+<div style="margin-top: 36px; border-top: 1px solid #23262C">
+<p style="margin: 0; padding: 18px 0; border-bottom: 1px solid #23262C; font-size: 16px; line-height: 1.5; color: #B9BDC4"><span style="color: #E8E8E3; font-weight: 500">Maps your schema.</span> Give it a sample row, event or table definition. Training data and exams come back in your field names.</p>
+<p style="margin: 0; padding: 18px 0; border-bottom: 1px solid #23262C; font-size: 16px; line-height: 1.5; color: #B9BDC4"><span style="color: #E8E8E3; font-weight: 500">Runs any detector.</span> XGBoost, a graph network, a rules engine or your agent's code. RedMule just calls it as a command.</p>
+<p style="margin: 0; padding: 18px 0; border-bottom: 1px solid #23262C; font-size: 16px; line-height: 1.5; color: #B9BDC4"><span style="color: #E8E8E3; font-weight: 500">Lives in CI.</span> The exam runs on every deploy and fails the build when coverage drops.</p>
+</div>
+</div>
+<div class="mono" style="flex: 1 1 460px; border: 1px solid #23262C; background: #0B0C0E; font-size: 13px; line-height: 1.9; overflow-x: auto">
+<div style="padding: 12px 20px; border-bottom: 1px solid #23262C; color: #9AA0A8; font-size: 12px">claude code</div>
+<pre style="margin: 0; padding: 20px; font-family: inherit; color: #B9BDC4; white-space: pre">$ claude mcp add redmule -- node dist/index.js
+
+<span style="color: #E8E8E3">&gt; set redmule up for our data</span>
+  configure_schema
+    sender_pubkey    → from_wallet
+    amount_lamports  → amount
+    kyc_tier         → kyc_status
+  <span style="color: #6FCF97">✓</span> saved redmule.schema.json
+
+<span style="color: #E8E8E3">&gt; test our detector</span>
+  exam  stream · private · 20 chunks
+  new_sender         <span style="color: #FF4D3D">22%</span>  weak
+  address_poisoning  <span style="color: #FF4D3D">15%</span>  weak
+  fan_out_fan_in     94%
+
+<span style="color: #E8E8E3">&gt; generate data for our weak spots</span>
+  generate_training_data --focus-from-exam
+  <span style="color: #6FCF97">✓</span> 10,000 scenarios · your schema</pre>
+</div>
+</div>
+</section>
+
+<section class="wrap" aria-labelledby="real" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">REAL ATTACKS</p>
+<h2 id="real" class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600; max-width: 820px">Modelled on attacks that already happened.</h2>
+<p style="margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 680px">When Upbit's Solana hot wallet was drained in November 2025, the funds were split across fresh wallets, swapped and bridged out faster than blocklists could update. That's the shape RedMule trains and tests against.</p>
+<div style="display: flex; flex-wrap: wrap; margin-top: 56px; border-top: 2px solid #FF4D3D">
+<div style="flex: 1 1 230px; padding: 24px 24px 0 0">
+<p class="mono" style="margin: 0; font-size: 12px; color: #FF4D3D">04:42 KST · 27 NOV</p>
+<h3 style="margin: 12px 0 0; font-size: 20px; font-weight: 600">Drain</h3>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">Solana assets leave the hot wallet across 24 tokens.</p>
+</div>
+<div style="flex: 1 1 230px; padding: 24px 24px 0 0">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8">DISPERSAL</p>
+<h3 style="margin: 12px 0 0; font-size: 20px; font-weight: 600">100+ wallets</h3>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">Funds are traced through more than a hundred exploiter addresses.</p>
+</div>
+<div style="flex: 1 1 230px; padding: 24px 24px 0 0">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8">SWAP</p>
+<h3 style="margin: 12px 0 0; font-size: 20px; font-weight: 600">Into USDC</h3>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">Mixed tokens are converted to one stablecoin.</p>
+</div>
+<div style="flex: 1 1 230px; padding: 24px 0 0 0">
+<p class="mono" style="margin: 0; font-size: 12px; color: #9AA0A8">BRIDGE</p>
+<h3 style="margin: 12px 0 0; font-size: 20px; font-weight: 600">Off Solana</h3>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #B9BDC4">Funds are bridged to Ethereum, out of reach.</p>
+</div>
+</div>
+<p class="mono" style="margin: 40px 0 0; font-size: 11px; line-height: 1.7; color: #9AA0A8">Sources: Decrypt, The Block, crypto.news. We're replaying the public on-chain history through a model trained only on RedMule data.</p>
+</section>
+
+<section id="safety" style="border-top: 1px solid #1E2126; background: #0E0F12">
+<div class="wrap" style="padding-top: 112px; padding-bottom: 112px">
+<p class="mono" style="margin: 0 0 16px; font-size: 12px; letter-spacing: 0.12em; color: #FF4D3D">SAFETY</p>
+<h2 class="h2" style="margin: 0; font-size: 48px; line-height: 1.05; letter-spacing: -0.035em; font-weight: 600">A red team, not a mixer.</h2>
+<p style="margin: 20px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 640px">RedMule simulates laundering so defenders can test against it. It is built so it can't be used to launder anything real.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 1px; margin-top: 56px; background: #23262C; border: 1px solid #23262C">
+<div style="flex: 1 1 200px; background: #0E0F12; padding: 28px 24px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">Local runtime only</h3><p style="margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #B9BDC4">Refuses to send on mainnet or devnet. Checked in code before every transaction.</p></div>
+<div style="flex: 1 1 200px; background: #0E0F12; padding: 28px 24px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">Throwaway tokens</h3><p style="margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #B9BDC4">Every run mints its own. Real USDC is never referenced.</p></div>
+<div style="flex: 1 1 200px; background: #0E0F12; padding: 28px 24px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">In-memory keys</h3><p style="margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #B9BDC4">Wallets exist for one run and are never written to disk.</p></div>
+<div style="flex: 1 1 200px; background: #0E0F12; padding: 28px 24px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">Reports, not recipes</h3><p style="margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #B9BDC4">No tool takes a real wallet or routes a real payment.</p></div>
+<div style="flex: 1 1 200px; background: #0E0F12; padding: 28px 24px"><h3 style="margin: 0; font-size: 17px; font-weight: 600">Public patterns</h3><p style="margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #B9BDC4">Attack shapes follow published FATF typologies. Nothing novel about evasion.</p></div>
+</div>
+</div>
+</section>
+
+<section id="cta" class="gridbg" style="border-top: 1px solid #1E2126; border-bottom: 1px solid #1E2126">
+<div class="wrap" style="padding-top: 128px; padding-bottom: 128px; display: flex; flex-wrap: wrap; gap: 40px; align-items: end; justify-content: space-between">
+<div style="flex: 1 1 560px">
+<h2 class="h2" style="margin: 0; font-size: 64px; line-height: 1; letter-spacing: -0.045em; font-weight: 600">Point it at your detector.</h2>
+<p style="margin: 24px 0 0; font-size: 18px; line-height: 1.55; color: #B9BDC4; max-width: 560px">Find out what gets through before an attacker does. The MCP server, generator and practice mode are free and open source.</p>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<a class="btn" href="#top" style="font-size: 16px; font-weight: 600; padding: 16px 24px; background: #FF4D3D; color: #0B0C0E">Run the exam</a>
+<a class="ghost" href="#docs" style="font-size: 16px; padding: 15px 22px; border: 1px solid #2A2E35; color: #E8E8E3">Read the docs →</a>
+</div>
+</div>
+</section>
+
+<footer class="wrap" style="padding-top: 40px; padding-bottom: 48px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; font-size: 13px; color: #9AA0A8">
+<span style="display: flex; align-items: center; gap: 10px; color: #E8E8E3; font-weight: 600"><svg width="18" height="18" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" fill="none" stroke="#FF4D3D" stroke-width="2"></rect><circle cx="6" cy="13" r="2.5" fill="#FF4D3D"></circle><circle cx="20" cy="13" r="2.5" fill="#E8E8E3"></circle></svg>RedMule</span>
+<span class="mono" style="font-size: 12px">Built at the Solana Money That Moves hackathon · 2026</span>
+<nav aria-label="Footer" style="display: flex; gap: 20px">
+<a href="#docs" style="color: #B9BDC4">Docs</a>
+<a href="#docs" style="color: #B9BDC4">GitHub</a>
+<a href="#safety" style="color: #B9BDC4">Safety</a>
+</nav>
+</footer>
+
+</div>
+<script>
+(function () {
+  var before = document.getElementById('cov-before');
+  var after = document.getElementById('cov-after');
+  function show(isAfter) {
+    document.querySelectorAll('.cov-text').forEach(function (el) {
+      el.textContent = isAfter ? el.dataset.a : el.dataset.b;
+      if (el.dataset.cb) el.style.color = isAfter ? el.dataset.ca : el.dataset.cb;
+    });
+    document.querySelectorAll('.cov-bar').forEach(function (el) {
+      el.style.width = isAfter ? el.dataset.wa : el.dataset.wb;
+      el.style.background = isAfter ? el.dataset.ca : el.dataset.cb;
+    });
+    var on = isAfter ? after : before, off = isAfter ? before : after;
+    on.setAttribute('aria-pressed', 'true'); on.style.background = '#E8E8E3'; on.style.color = '#0B0C0E';
+    off.setAttribute('aria-pressed', 'false'); off.style.background = 'transparent'; off.style.color = '#B9BDC4';
+  }
+  before.addEventListener('click', function () { show(false); });
+  after.addEventListener('click', function () { show(true); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedMule — the fraud exam your AI can't cram for</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6EAF2' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='3.5' cy='12' r='2'/%3E%3Ccircle cx='20.5' cy='12' r='2'/%3E%3Cpath d='M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* ================= tokens ================= */
+  :root { --ink:#070B14; --ink2:#0B1222; --cyan:#22D3EE; --indigo:#818CF8; --coral:#FB7185; --amber:#FBBF24; --mint:#34D399;
+          --text:#E6EAF2; --muted:#94A3B8; --dim:#5B6B82; --line:rgba(255,255,255,0.07); --glass:rgba(14,20,36,0.55);
+          --mono:'JetBrains Mono',ui-monospace,monospace; --hdr:56px; --tick:28px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:calc(var(--hdr) + var(--tick)); }
+  body { background:linear-gradient(180deg,var(--ink),var(--ink2)); background-attachment:fixed; color:var(--text);
+         font-family:Inter,system-ui,sans-serif; line-height:1.5; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .mono { font-family:var(--mono); }
+
+  /* ================= atmosphere: aurora, grain, vignette ================= */
+  .aurora { position:fixed; inset:-20%; z-index:-2; pointer-events:none; filter:blur(80px); opacity:1; }
+  .aurora i { position:absolute; border-radius:50%; animation:drift 20s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { width:55vw; height:55vw; left:5%; top:0; background:radial-gradient(circle, rgba(34,211,238,.14), transparent 65%); }
+  .aurora i:nth-child(2) { width:60vw; height:60vw; right:0; top:20%; background:radial-gradient(circle, rgba(99,102,241,.16), transparent 65%); animation-duration:26s; animation-delay:-6s; }
+  .aurora i:nth-child(3) { width:40vw; height:40vw; left:35%; bottom:0; background:radial-gradient(circle, rgba(232,121,249,.10), transparent 65%); animation-duration:30s; animation-delay:-12s; }
+  @keyframes drift { 0% { transform:translate(0,0) scale(1); } 50% { transform:translate(6vw,4vh) scale(1.08); } 100% { transform:translate(-4vw,-3vh) scale(.95); } }
+  .grain { position:fixed; inset:0; z-index:80; pointer-events:none; opacity:.03;
+           background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .vignette { position:fixed; inset:0; z-index:79; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(3,5,10,.55) 100%); }
+
+  /* ================= header + ticker ================= */
+  header { position:fixed; top:0; left:0; right:0; height:var(--hdr); z-index:60; display:flex; align-items:center; gap:24px;
+           padding:0 48px; border-bottom:1px solid var(--line); transition:background .3s; }
+  header.scrolled { background:rgba(7,11,20,.8); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+  .brand { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text); }
+  .brand b { font-weight:600; letter-spacing:-.02em; font-size:16px; }
+  .brand small { font:400 11px var(--mono); color:var(--dim); margin-left:8px; }
+  header nav { display:flex; gap:24px; margin-left:auto; }
+  header nav a { font-size:13px; color:var(--muted); text-decoration:none; padding-bottom:6px; margin-bottom:-8px; border-bottom:2px solid transparent; transition:color .2s; }
+  header nav a span { font-family:var(--mono); font-size:11px; color:var(--dim); margin-right:6px; }
+  header nav a:hover { color:var(--text); }
+  header nav a.on { color:var(--text); border-bottom-color:var(--text); }
+  .status { font:500 11px var(--mono); letter-spacing:.08em; display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+  .status::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--amber); }
+  .status.live::before { background:var(--mint); }
+  .ghost { font:500 12px Inter,sans-serif; color:var(--text); text-decoration:none; border:1px solid var(--line); padding:6px 12px; border-radius:8px; transition:border-color .2s; }
+  .ghost:hover { border-color:rgba(255,255,255,.25); }
+  .ticker { position:fixed; top:var(--hdr); left:0; right:0; height:var(--tick); z-index:59; overflow:hidden; border-bottom:1px solid var(--line);
+            background:rgba(7,11,20,.55); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; }
+  .ticker .track { display:flex; gap:40px; white-space:nowrap; font:400 11px var(--mono); color:var(--dim); animation:tick 60s linear infinite; padding-left:48px; }
+  .ticker .track span::before { content:'/'; margin-right:40px; color:rgba(255,255,255,.12); }
+  .ticker .track span:first-child::before { content:none; }
+  @keyframes tick { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+
+  /* ================= layout primitives ================= */
+  section { position:relative; padding:128px 48px 96px; min-height:100vh; }
+  .grid12 { display:grid; grid-template-columns:repeat(12,1fr); gap:24px; }
+  .sec-head { display:grid; grid-template-columns:repeat(12,1fr); gap:24px; margin-bottom:48px; align-items:baseline; }
+  .sec-head .idx { grid-column:1 / span 3; font:500 12px var(--mono); letter-spacing:.12em; color:var(--muted); }
+  .sec-head h2 { grid-column:4 / span 9; font-size:44px; font-weight:600; letter-spacing:-.03em; line-height:1.1; max-width:22ch; }
+  .lede { color:var(--muted); max-width:62ch; font-size:16px; }
+  .foot { font:400 11px var(--mono); color:var(--dim); margin-top:32px; }
+  .panel-g { background:var(--glass); border:1px solid var(--line); border-radius:20px; padding:24px;
+             backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 24px 48px -24px rgba(0,0,0,.6); }
+  .label { font:500 11px var(--mono); letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+  .na { color:var(--dim); font-size:13px; }
+
+  /* ================= 01 hero ================= */
+  #hero { height:100vh; min-height:720px; padding:0; overflow:hidden; }
+  #graph { position:absolute; top:0; bottom:0; left:40%; right:0; z-index:0; cursor:crosshair; }
+  #graph canvas { display:block; }
+  #hero::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+                  background:linear-gradient(90deg, rgba(7,11,20,.95) 0%, rgba(7,11,20,.75) 30%, rgba(7,11,20,0) 52%); }
+  #hero::after { content:''; position:absolute; left:0; right:0; bottom:0; height:160px; z-index:1; pointer-events:none; background:linear-gradient(rgba(7,11,20,0), var(--ink)); }
+  .hero-copy { position:absolute; z-index:3; left:48px; top:50%; transform:translateY(-50%); width:min(540px, calc(40vw - 64px)); }
+  .eyebrow { font:500 11px var(--mono); letter-spacing:.16em; color:var(--muted); margin-bottom:24px; }
+  .hero-copy h1 { font-size:128px; font-weight:700; letter-spacing:-.055em; line-height:.9; color:#EEF1F6; margin-left:-6px; }
+  .hero-copy .subhead { font-size:20px; color:#B6C0D0; margin:32px 0 16px; max-width:30ch; line-height:1.45; }
+  .scribble { position:relative; white-space:nowrap; }
+  .scribble svg { position:absolute; left:-2px; right:-2px; bottom:-8px; width:calc(100% + 4px); height:10px; overflow:visible; }
+  .buildline { font:400 12px var(--mono); color:var(--dim); margin-bottom:32px; }
+  .ctas { display:flex; gap:24px; align-items:center; }
+  .btn { font:600 14px Inter,sans-serif; background:var(--text); color:var(--ink); text-decoration:none; padding:12px 20px; border-radius:10px; border:0; cursor:pointer; }
+  .btn:hover { background:#fff; }
+  .tlink { font-size:14px; color:var(--muted); text-decoration:none; border-bottom:1px solid rgba(148,163,184,.35); padding-bottom:2px; }
+  .tlink:hover { color:var(--text); }
+  .scene-bar { position:absolute; z-index:3; left:calc(40% + 24px); right:24px; bottom:72px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+               padding:8px 12px; border-radius:14px; background:rgba(10,15,28,.6); border:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+  .sb { font:500 11px var(--mono); color:var(--muted); background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; letter-spacing:.04em; }
+  .sb:hover, .sb.on { color:var(--text); border-color:rgba(255,255,255,.22); }
+  #tlSlider { flex:1; min-width:160px; accent-color:var(--cyan); height:2px; }
+  #tlTime { font:400 11px var(--mono); color:var(--muted); min-width:120px; }
+  .sep { width:1px; height:20px; background:var(--line); }
+  .switch { display:inline-flex; align-items:center; gap:8px; cursor:pointer; font:500 11px var(--mono); color:var(--muted); user-select:none; }
+  .switch input { position:absolute; opacity:0; pointer-events:none; }
+  .switch .k { width:28px; height:16px; border-radius:999px; background:rgba(255,255,255,.12); position:relative; transition:.2s; }
+  .switch .k::after { content:''; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:var(--text); transition:.2s; }
+  .switch input:checked + .k { background:var(--indigo); }
+  .switch input:checked + .k::after { left:14px; }
+  .switch input:focus-visible + .k { outline:2px solid var(--cyan); outline-offset:2px; }
+  #privCaption { display:none; font:400 11px var(--mono); color:var(--amber); }
+  .figcap { position:absolute; z-index:3; left:calc(40% + 24px); bottom:32px; right:24px; font:400 11px var(--mono); color:var(--dim); }
+  .figcap b { color:var(--muted); font-weight:500; }
+  #txChips { display:flex; gap:8px; flex-wrap:wrap; }
+  #txChips a { font:400 11px var(--mono); color:var(--muted); text-decoration:none; border-bottom:1px dotted var(--dim); }
+  #txChips a:hover { color:var(--cyan); }
+  .css2d { position:absolute; inset:0; pointer-events:none; }
+  .lbl3d { font:500 10px var(--mono); letter-spacing:.18em; text-transform:uppercase; color:rgba(230,234,242,.85); text-align:center; white-space:nowrap; pointer-events:none; text-shadow:0 0 12px rgba(7,11,20,.9); }
+  .lbl3d span { display:block; letter-spacing:.04em; text-transform:none; color:var(--muted); margin-top:2px; }
+  #heroTip { position:fixed; z-index:70; display:none; pointer-events:none; font:12px/1.6 var(--mono); color:var(--text); max-width:320px;
+             background:rgba(10,15,28,.9); border:1px solid var(--line); border-radius:10px; padding:8px 12px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  #panel { position:fixed; z-index:65; top:calc(var(--hdr) + var(--tick) + 16px); right:16px; bottom:16px; width:360px; padding:24px; overflow:auto;
+           transform:translateX(calc(100% + 32px)); transition:transform .45s cubic-bezier(.2,.8,.2,1); }
+  #panel.open { transform:none; }
+  #panelClose { position:absolute; top:16px; right:16px; }
+  #panelBody { font-size:13px; color:var(--muted); }
+  #panelBody h3 { color:var(--text); font-size:18px; font-weight:600; margin:8px 0 16px; letter-spacing:-.01em; }
+  #panelBody .addr { font:400 12px var(--mono); color:var(--text); word-break:break-all; }
+  #panelBody .bar { height:4px; border-radius:2px; background:rgba(255,255,255,.08); overflow:hidden; margin:8px 0 16px; }
+  #panelBody .bar i { display:block; height:100%; }
+  #panelBody a { color:var(--cyan); }
+
+  /* ================= 02 flip ================= */
+  .flip { display:grid; grid-template-columns:7fr 5fr; gap:24px; align-items:stretch; }
+  .flip .panel-g { padding:40px; position:relative; overflow:hidden; }
+  .flip h3 { font-size:15px; font-weight:500; color:var(--muted); }
+  .flip h3 b { color:var(--text); font-weight:600; }
+  .phase { font:500 11px var(--mono); letter-spacing:.12em; color:var(--dim); text-transform:uppercase; margin-top:32px; transition:color .3s; }
+  .big { font-family:var(--mono); font-weight:400; letter-spacing:-.05em; line-height:1; margin:8px 0 8px; font-variant-numeric:tabular-nums; transition:color .4s; }
+  .flip .card-a .big { font-size:168px; }
+  .flip .card-b .big { font-size:120px; }
+  .unit { font:400 12px var(--mono); color:var(--dim); }
+  .gap { font:400 14px var(--mono); color:var(--muted); margin-top:24px; min-height:22px; }
+  .escaped { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
+  .escaped b { display:block; font:400 32px var(--mono); color:var(--coral); font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .stamp { position:absolute; top:40px; right:40px; font:700 22px var(--mono); letter-spacing:.2em; color:var(--coral); border:2px solid var(--coral);
+           padding:6px 14px; border-radius:6px; transform:rotate(-8deg) scale(1.3); opacity:0; transition:opacity .3s, transform .4s cubic-bezier(.2,1.6,.4,1); }
+  .stamp.on { opacity:.9; transform:rotate(-8deg) scale(1); }
+  .runs { font:400 12px var(--mono); color:var(--muted); margin-top:8px; }
+  .flip-note { grid-column:1 / -1; color:var(--muted); max-width:62ch; margin-top:8px; font-size:16px; }
+
+  /* ================= 03 metrics ================= */
+  .m-top { display:grid; grid-template-columns:4fr 8fr; gap:24px; align-items:end; margin-bottom:32px; }
+  .tabs { display:inline-flex; gap:24px; }
+  .tabs button { background:none; border:0; border-bottom:2px solid transparent; color:var(--muted); font:500 13px Inter,sans-serif; padding:0 0 6px; cursor:pointer; }
+  .tabs button.on { color:var(--text); border-bottom-color:var(--text); }
+  .kpis { display:grid; grid-template-columns:repeat(6,1fr); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-bottom:32px; }
+  .kpi { padding:24px 16px 20px 0; }
+  .kpi + .kpi { padding-left:16px; border-left:1px solid var(--line); }
+  .kpi .v { font:400 36px var(--mono); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .kpi .l { font-size:12px; color:var(--muted); margin-top:4px; }
+  .m-grid { display:grid; grid-template-columns:repeat(12,1fr); gap:24px; }
+  .m-grid > .panel-g h4 { font:500 11px var(--mono); letter-spacing:.1em; color:var(--muted); text-transform:uppercase; margin-bottom:16px; font-weight:500; }
+  .cm { display:grid; grid-template-columns:56px 1fr 1fr; gap:4px; font-size:11px; }
+  .cm .cell { border-radius:8px; padding:16px 8px; text-align:center; font-family:var(--mono); color:var(--muted); }
+  .cm .cell b { display:block; font-size:20px; font-weight:400; color:var(--text); }
+  .cm .ax { color:var(--dim); font-family:var(--mono); display:flex; align-items:center; justify-content:center; text-align:center; font-size:10px; }
+  .chartbox { position:relative; height:220px; }
+  .feat-wrap { position:relative; }
+  .leader { position:absolute; font:400 11px var(--mono); color:var(--coral); white-space:nowrap; pointer-events:none; }
+  table.cov { width:100%; border-collapse:collapse; font-size:13px; }
+  table.cov th { text-align:left; font:500 11px var(--mono); letter-spacing:.08em; color:var(--dim); text-transform:uppercase; padding:8px 0; border-bottom:1px solid var(--line); }
+  table.cov td { padding:12px 0; border-bottom:1px solid var(--line); font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  table.cov td:first-child { font-family:Inter,sans-serif; }
+  .formula { font:400 14px var(--mono); color:var(--cyan); }
+
+  /* ================= 04 insights ================= */
+  .ins { display:grid; grid-template-columns:5fr 7fr; gap:48px; }
+  ol.fix { list-style:none; counter-reset:f; }
+  ol.fix li { counter-increment:f; display:grid; grid-template-columns:56px 3px 1fr; gap:16px; padding:24px 0; border-bottom:1px solid var(--line); align-items:start; }
+  ol.fix li::before { content:counter(f, decimal-leading-zero); font:400 28px var(--mono); color:var(--dim); line-height:1; }
+  ol.fix li .sev { width:3px; height:100%; min-height:40px; border-radius:2px; }
+  ol.fix li .who { font:400 11px var(--mono); color:var(--dim); margin-bottom:4px; }
+  ol.fix li p { max-width:62ch; color:var(--text); }
+
+  /* ================= 05 how it works ================= */
+  .pipe { position:relative; display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin-top:16px; }
+  .pipe .line { position:absolute; left:0; right:0; top:11px; height:1px; background:var(--line); }
+  .pipe .line i { position:absolute; inset:0; background:linear-gradient(90deg,var(--cyan),var(--indigo)); transform-origin:left; transform:scaleX(0); transition:transform 1.6s cubic-bezier(.4,0,.2,1) .2s; }
+  .pipe.in .line i { transform:scaleX(1); }
+  .step { position:relative; padding-top:40px; }
+  .step::before { content:''; position:absolute; top:6px; left:0; width:11px; height:11px; border-radius:50%; background:var(--ink); border:1px solid var(--cyan); }
+  .step .n { font:400 11px var(--mono); color:var(--dim); }
+  .step b { display:block; font-size:18px; font-weight:600; margin:8px 0; letter-spacing:-.01em; }
+  .step p { color:var(--muted); font-size:14px; max-width:28ch; }
+  .roadmap { margin-top:64px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .roadmap .lbl { font:500 11px var(--mono); letter-spacing:.1em; color:var(--amber); margin-right:8px; }
+  .roadmap span.c { font:400 12px var(--mono); color:var(--muted); border:1px solid var(--line); padding:6px 12px; border-radius:999px; }
+
+  /* ================= footer ================= */
+  footer { padding:40px 48px 56px; border-top:1px solid var(--line); display:grid; grid-template-columns:3fr 9fr; gap:24px; }
+  footer p { color:var(--muted); font-size:13px; max-width:62ch; }
+
+  /* ================= reveal + motion ================= */
+  .reveal { opacity:0; transform:translateY(12px); transition:opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; } .aurora i, .ticker .track { animation:none; }
+    .reveal { opacity:1; transform:none; } * { transition:none !important; }
+  }
+  /* ---- side panel contents (filled by the 3D module) ---- */
+  #panelBody { font-size:13px; color:#E6EAF2; }
+  .p-role { font:500 11px 'JetBrains Mono',monospace; letter-spacing:.14em; text-transform:uppercase; color:#94A3B8; margin-bottom:8px; }
+  .p-addr { font:400 12px/1.5 'JetBrains Mono',monospace; word-break:break-all; color:#E6EAF2; margin-bottom:8px; }
+  .p-copy, .p-open { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; cursor:pointer;
+    font:500 12px 'JetBrains Mono',monospace; color:#E6EAF2; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); text-decoration:none; }
+  .p-copy:hover, .p-open:hover { border-color:#22D3EE; }
+  .p-open { margin-top:16px; background:#E6EAF2; color:#070B14; border-color:#E6EAF2; }
+  .p-k { font:400 11px 'JetBrains Mono',monospace; color:#94A3B8; margin:16px 0 6px; text-transform:uppercase; letter-spacing:.1em; }
+  .p-score { font:400 28px 'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
+  .p-bar { height:4px; border-radius:2px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:6px; }
+  .p-bar i { display:block; height:100%; border-radius:2px; }
+  .p-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font:400 14px 'JetBrains Mono',monospace; }
+  .p-grid span { display:block; font-size:10px; color:#94A3B8; text-transform:uppercase; letter-spacing:.1em; }
+  .p-note { font-size:12px; color:#94A3B8; margin-top:8px; }
+  .p-txs { display:flex; flex-direction:column; gap:6px; }
+  .ptx { font:400 12px 'JetBrains Mono',monospace; color:#22D3EE; text-decoration:none; }
+  .ptx:hover { text-decoration:underline; }
+  .css2d { position:absolute; inset:0; pointer-events:none; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ================= HEADER + TICKER ================= -->
+<header id="hdr">
+  <a class="brand" href="#hero" aria-label="RedMule home">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <circle cx="3.5" cy="12" r="2"/><circle cx="20.5" cy="12" r="2"/>
+      <path d="M5.5 12C9 12 9 5 12 5s3 7 6.5 7M5.5 12h13M5.5 12C9 12 9 19 12 19s3-7 6.5-7"/></svg>
+    <b>RedMule</b><small>v0.1 · Solana devnet</small>
+  </a>
+  <nav>
+    <a href="#hero"><span>01</span>Graph</a><a href="#flip"><span>02</span>The flip</a><a href="#dev"><span>03</span>Metrics</a>
+    <a href="#insights"><span>04</span>Insights</a><a href="#how"><span>05</span>How it works</a>
+  </nav>
+  <span class="status" id="status">SAMPLE DATA</span>
+  <a class="ghost" href="https://github.com/Rylie-KIM/red-ledger-app/tree/hein" target="_blank" rel="noopener">GitHub ↗</a>
+</header>
+<div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
+
+<!-- ================= 01 HERO ================= -->
+<section id="hero">
+  <div id="graph"></div>
+  <div class="hero-copy">
+    <div class="eyebrow">FRAUD DETECTION · HIDDEN EXAM · SOLANA</div>
+    <h1>RedMule</h1>
+    <p class="subhead">Your fraud model scored 100%. Then we gave it an
+      <span class="scribble">exam<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 6.5C18 3.5 36 8.5 54 5.2S86 3 99 6" fill="none" stroke="#FB7185" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span>
+      it hadn't seen.</p>
+    <div class="buildline">Built in 5 hours at the alfrd hackathon, London.</div>
+    <div class="ctas">
+      <a class="btn" href="#flip">See the flip ↓</a>
+      <a class="tlink" id="firstTx" href="#" target="_blank" rel="noopener" style="display:none">Open a real transaction ↗</a>
+    </div>
+  </div>
+  <div class="scene-bar">
+    <button class="sb" id="tlPlay" type="button">Pause</button>
+    <input id="tlSlider" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+    <span id="tlTime">t = —</span>
+    <span class="sep"></span>
+    <button class="sb on" id="camOverview" type="button">Overview</button>
+    <button class="sb" id="camSide" type="button">Side</button>
+    <button class="sb" id="camTop" type="button">Top</button>
+    <span class="sep"></span>
+    <button class="sb" id="replay" type="button">Replay</button>
+    <label class="switch"><input type="checkbox" id="privacy"><span class="k"></span>Privacy Rings</label>
+    <span id="privCaption">Amounts hidden. Network shape still reveals the pattern.</span>
+  </div>
+  <div class="figcap"><span id="figText">Fig. 1 — Sample graph.</span> <span id="txChips"></span></div>
+</section>
+<aside id="panel" class="panel-g" aria-label="Wallet details">
+  <button class="sb" id="panelClose" type="button" aria-label="Close panel">Close</button>
+  <div id="panelBody"></div>
+</aside>
+
+<!-- ================= 02 THE FLIP ================= -->
+<section id="flip">
+  <div class="sec-head reveal"><div class="idx">02 / THE FLIP</div><h2>Practice lies. The exam doesn't.</h2></div>
+  <div class="flip" id="flipBody"></div>
+  <p class="foot">* Exam scores are on freshly generated data the model has never seen. Escaped value is the fraud value that went unflagged.</p>
+</section>
+
+<!-- ================= 03 METRICS ================= -->
+<section id="dev">
+  <div class="sec-head reveal"><div class="idx">03 / METRICS</div><h2>For the engineers: the numbers behind the score.</h2></div>
+  <div class="m-top reveal">
+    <div class="tabs" id="tabs"><button data-m="A" class="on">Model A</button><button data-m="B">Model B</button></div>
+    <div class="formula">RedMule Score = 100 × (1 − escape) × (1 − false alarms) <span id="formulaCalc" style="color:var(--muted)"></span></div>
+  </div>
+  <div class="kpis reveal" id="tiles"></div>
+  <div class="m-grid reveal" id="mgrid"></div>
+  <p class="foot">* Escape rate is value-weighted. Wallet-level results on the hidden exam, threshold 0.5.</p>
+</section>
+
+<!-- ================= 04 INSIGHTS ================= -->
+<section id="insights" style="min-height:70vh">
+  <div class="sec-head reveal"><div class="idx">04 / INSIGHTS</div><h2>What we'd fix next, in order.</h2></div>
+  <div class="ins reveal">
+    <p class="lede">Each note is generated from where a model actually failed on the exam, not from a template. Coral means fraud got through; amber means it's a caveat worth knowing.</p>
+    <ol class="fix" id="hints"></ol>
+  </div>
+</section>
+
+<!-- ================= 05 HOW IT WORKS ================= -->
+<section id="how" style="min-height:80vh">
+  <div class="sec-head reveal"><div class="idx">05 / HOW IT WORKS</div><h2>Generate. Train. Sit the exam. Read the report.</h2></div>
+  <div class="pipe reveal" id="pipe"><div class="line"><i></i></div>
+    <div class="step"><div class="n">01</div><b>Generate synthetic data</b><p>Fan-out / fan-in mule rings, plus honest look-alikes: payroll, exchange sweeps, P2P.</p></div>
+    <div class="step"><div class="n">02</div><b>Train a detector</b><p>Model A on unrandomised data, Model B on randomised data.</p></div>
+    <div class="step"><div class="n">03</div><b>Hidden exam, new every run</b><p>A shifted, harder generator with a secret seed. Labels never touch disk.</p></div>
+    <div class="step"><div class="n">04</div><b>Read the report</b><p>Value-weighted score, overfit gap, and what to fix first.</p></div>
+  </div>
+  <div class="roadmap reveal"><span class="lbl">ROADMAP</span>
+    <span class="c">MCP server for Claude Code / Cursor</span><span class="c">Remote exam server</span><span class="c">Cheat scanner</span>
+    <span class="c">More fraud types</span><span class="c">Company schema mapping</span></div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="label">RedMule · v0.1</div>
+  <p>Synthetic data, generated locally. The exam runs locally today; in production it runs on a server your coding agent can't read. Graph shows real Solana devnet transactions, test SOL only.</p>
+</footer>
+
+<script>
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.heroReady = new Promise((r) => { window.__heroResolve = r; });   // resolved by the Three.js module
+const $ = (s) => document.querySelector(s);
+const num = (v) => typeof v === 'number' && isFinite(v);
+const short = (a) => a.length > 12 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 1) => num(v) ? (v * 100).toFixed(d) + '%' : '—';
+const fix = (v, d) => num(v) ? v.toFixed(d) : '—';
+const scoreColor = (s) => s >= 80 ? 'var(--mint)' : s >= 50 ? 'var(--amber)' : 'var(--coral)';
+const wait = (ms) => new Promise((r) => setTimeout(r, REDUCED ? 0 : ms));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ================= SAMPLE DATA (only when backend files are missing) =================
+const SAMPLE_RESULTS = { private_mode: true, models: {
+  A: { practice: 100, exam: 0, overfit_gap: 100, escaped_value: 3837413,
+       feature_importance: [{ feature: 'age_seconds', weight: 0.98 }, { feature: 'in_degree', weight: 0.01 }, { feature: 'same_second_cohort', weight: 0.01 }],
+       hints: ['Missing many mule wallets: train on randomised timing',
+               'Private mode: amount-based features are blind. Rely on network shape and timing.'] },
+  B: { practice: 99.8, exam: 86.1, overfit_gap: 13.7, escaped_value: 524374,
+       precision: 0.99, recall: 0.90, f1: 0.95, confusion: { tp: 3846, fp: 7, tn: 4228, fn: 419 },
+       feature_importance: [{ feature: 'age_seconds', weight: 0.56 }, { feature: 'shared_funder_count', weight: 0.28 },
+                            { feature: 'tx_in_count', weight: 0.07 }, { feature: 'median_hop_gap_s', weight: 0.05 }],
+       hints: ['Private mode: amount-based features are blind. Rely on network shape and timing.'] } } };
+function sampleGraph() {
+  const tx = [], scores = [{ wallet: 'SRCa9xQ2', fraud_score: '0.3' }, { wallet: 'COLk7hZm', fraud_score: '0.95' }];
+  for (let i = 1; i <= 12; i++) {
+    const m = 'MUL' + String(i).padStart(2, '0') + 'b4' + 'xyzwvutsrqpo'[i - 1];
+    scores.push({ wallet: m, fraud_score: '0.95' });
+    tx.push({ timestamp: '0', from_wallet: 'SRCa9xQ2', to_wallet: m, amount: '0.002', tx_id: '' });
+    tx.push({ timestamp: '25', from_wallet: m, to_wallet: 'COLk7hZm', amount: '0.002', tx_id: '' });
+  }
+  return { tx, scores };
+}
+
+// ================= DATA LOADING =================
+async function load(path, kind) {
+  try {
+    const r = await fetch(path, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const t = await r.text();
+    return kind === 'json' ? JSON.parse(t) : parseCSV(t);
+  } catch { return null; }
+}
+function parseCSV(t) {
+  const [head, ...rows] = t.trim().split(/\r?\n/);
+  const cols = head.split(',').map((c, i) => c.trim() || (i === 0 ? 'wallet' : 'col' + i));
+  const out = rows.filter(Boolean).map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], v.trim()])));
+  return out.length ? out : null;
+}
+function countUp(el, from, to, ms, fmt, onStep) {
+  if (REDUCED) { el.textContent = fmt(to); onStep?.(to); return Promise.resolve(); }
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      el.textContent = fmt(v); onStep?.(v);
+      k < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const onVisible = (el, fn) => new IntersectionObserver((es, o) => {
+  if (es[0].isIntersecting) { o.disconnect(); fn(); }
+}, { threshold: 0.35 }).observe(el);
+
+// ================= HEADER, TICKER, FIGURE CAPTION (real facts only) =================
+addEventListener('scroll', () => $('#hdr').classList.toggle('scrolled', scrollY > 8), { passive: true });
+function graphFacts(tx) {
+  const from = new Set(tx.map((r) => r.from_wallet)), to = new Set(tx.map((r) => r.to_wallet));
+  return { mules: [...from].filter((w) => to.has(w)).length, transfers: tx.length, sigs: [...new Set(tx.map((r) => r.tx_id).filter(Boolean))] };
+}
+function buildTicker(R, realResults, g, realGraph) {
+  const items = [];
+  if (realGraph) g.sigs.forEach((s, i) => items.push(`tx ${i + 1} ${short(s)}`));
+  if (realGraph) items.push(`${g.mules} mules`, `${g.transfers} transfers`);
+  if (realResults && typeof R.private_mode === 'boolean') items.push(`private mode ${R.private_mode ? 'ON' : 'OFF'}`);
+  const n = R.n_exams ?? R.models?.B?.n_exams;
+  if (realResults && num(n)) items.push(`exam = mean of ${n} fresh hidden exams`);
+  if (realResults && num(R.models?.A?.exam) && num(R.models?.B?.exam)) items.push(`model A exam ${R.models.A.exam.toFixed(1)}`, `model B exam ${R.models.B.exam.toFixed(1)}`);
+  if (!items.length) items.push('sample data — run the backend to load real results');
+  const html = items.map((t) => `<span>${esc(t)}</span>`).join('');
+  $('#ticker').innerHTML = html + html;   // duplicated for a seamless loop
+}
+
+// ================= 01 HERO (DOM side; the 3D scene is the module at the bottom) =================
+function buildHero(data, real) {
+  const g = graphFacts(data.tx);
+  $('#figText').innerHTML = `Fig. 1 — <b>${real ? 'Real devnet run' : 'Sample graph'}</b>: 1 source → ${g.mules} mule wallets → 1 collector. Red = flagged by Model B.`;
+  if (real && g.sigs.length) {
+    $('#firstTx').href = `https://explorer.solana.com/tx/${encodeURIComponent(g.sigs[0])}?cluster=devnet`;
+    $('#firstTx').style.display = '';
+    $('#txChips').innerHTML = g.sigs.map((s, i) => `<a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/${encodeURIComponent(s)}?cluster=devnet">tx${i + 1} ${short(s)} ↗</a>`).join(' ');
+  }
+  Promise.race([window.heroReady, new Promise((r) => setTimeout(() => r(null), 10000))]).then((api) => {
+    if (!api) return console.warn('3D hero did not load (is the CDN reachable?)');
+    const scene = api.build($('#graph'), data, real, REDUCED);
+    const setPriv = (b) => { scene.setPrivate(b); $('#privCaption').style.display = b ? 'inline' : 'none'; };
+    setPriv($('#privacy').checked);
+    $('#privacy').addEventListener('change', (e) => setPriv(e.target.checked));
+    $('#replay').addEventListener('click', () => scene.replay());
+  }).catch((e) => console.warn('3D hero failed:', e));
+  $('#panelClose').addEventListener('click', () => $('#panel').classList.remove('open'));
+  document.querySelectorAll('#camOverview,#camSide,#camTop').forEach((b) => b.addEventListener('click', () =>
+    document.querySelectorAll('#camOverview,#camSide,#camTop').forEach((x) => x.classList.toggle('on', x === b))));
+}
+
+// ================= 02 THE FLIP =================
+function buildFlip(R) {
+  const body = $('#flipBody');
+  body.innerHTML = ['A', 'B'].map((k) => `<div class="panel-g card-${k.toLowerCase()}" id="flip${k}">
+      <h3><b>Model ${k}</b> · trained on ${k === 'A' ? 'unrandomised' : 'randomised'} data</h3>
+      ${k === 'A' ? '<div class="stamp">OVERFIT</div>' : ''}
+      <div class="phase">Practice score</div><div class="big">0.0</div><div class="unit">/ 100</div>
+      <div class="runs"></div><div class="gap"></div>
+      <div class="escaped"><span class="label">Fraud value escaped</span><b>$0</b></div></div>`).join('') +
+    `<p class="flip-note">Model A memorised our simulator. Model B learned the shape of laundering.</p>`;
+  onVisible(body, () => ['A', 'B'].forEach(async (k) => {
+    const m = R.models?.[k] || {}, card = $('#flip' + k), big = card.querySelector('.big'), ph = card.querySelector('.phase');
+    if (!num(m.practice) || !num(m.exam)) { big.textContent = '—'; return; }
+    const paint = (v) => { big.style.color = scoreColor(v); };
+    await countUp(big, 0, m.practice, 1000, (v) => v.toFixed(1), paint);
+    await wait(600);
+    ph.textContent = 'Hidden exam score'; ph.style.color = 'var(--text)';
+    await countUp(big, m.practice, m.exam, 1400, (v) => v.toFixed(1), paint);
+    const gap = num(m.overfit_gap) ? m.overfit_gap : Math.max(0, m.practice - m.exam);
+    card.querySelector('.gap').innerHTML = `Overfit gap <b style="color:${gap >= 20 ? 'var(--coral)' : 'var(--amber)'};font-weight:500">${gap.toFixed(1)} points</b>`;
+    const n = m.n_exams ?? R.n_exams;
+    if (num(n) && n > 1) card.querySelector('.runs').textContent = `mean of ${n} fresh exams` + (num(m.exam_min) && num(m.exam_max) ? ` · range ${m.exam_min.toFixed(1)}–${m.exam_max.toFixed(1)}` : '');
+    if (k === 'A' && gap >= 50) card.querySelector('.stamp')?.classList.add('on');
+    if (num(m.escaped_value)) countUp(card.querySelector('.escaped b'), 0, m.escaped_value, 1800, usd);
+    else card.querySelector('.escaped b').textContent = '—';
+  }));
+}
+
+// ================= 03 METRICS =================
+Chart.defaults.color = '#94A3B8';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+Chart.defaults.borderColor = 'rgba(255,255,255,0.04)';
+if (REDUCED) Chart.defaults.animation = false;
+const charts = [];
+const grad = (ctx, a, b) => { const g = ctx.createLinearGradient(0, 0, 0, 220); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+const axis = (title, extra = {}) => ({ grid: { display: false }, border: { color: 'rgba(255,255,255,0.08)' }, title: { display: !!title, text: title }, ...extra });
+
+function buildDev(R, k) {
+  charts.splice(0).forEach((c) => c.destroy());
+  const m = R.models?.[k] || {};
+  const tiles = [['Precision', pct(m.precision)], ['Recall', pct(m.recall)], ['F1', fix(m.f1, 3)], ['Accuracy', pct(m.accuracy)],
+                 ['False-alarm rate', pct(m.false_alarm_rate, 2)], ['Escape rate*', pct(m.escape_rate)]];
+  $('#tiles').innerHTML = tiles.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  $('#formulaCalc').innerHTML = num(m.escape_rate) && num(m.false_alarm_rate) && num(m.exam)
+    ? ` · Model ${k}: 100 × (1 − ${m.escape_rate}) × (1 − ${m.false_alarm_rate}) = <b style="color:${scoreColor(m.exam)};font-weight:500">${m.exam.toFixed(1)}</b>` : '';
+
+  const cells = [], c = m.confusion;
+  if (c && ['tp', 'fp', 'tn', 'fn'].every((x) => num(c[x]))) {
+    const max = Math.max(c.tp, c.fp, c.tn, c.fn, 1);
+    const cell = (v, lbl, good) => `<div class="cell" style="background:rgba(${good ? '52,211,153' : '251,113,133'},${(0.06 + 0.42 * v / max).toFixed(2)})"><b>${v.toLocaleString()}</b>${lbl}</div>`;
+    cells.push(`<div class="panel-g" style="grid-column:span 4"><h4>Confusion matrix</h4><div class="cm"><div></div><div class="ax">pred. fraud</div><div class="ax">pred. honest</div>
+      <div class="ax">fraud</div>${cell(c.tp, 'TP', true)}${cell(c.fn, 'FN', false)}<div class="ax">honest</div>${cell(c.fp, 'FP', false)}${cell(c.tn, 'TN', true)}</div></div>`);
+  } else cells.push(`<div class="panel-g" style="grid-column:span 4"><h4>Confusion matrix</h4><p class="na">Not in results for Model ${k}.</p></div>`);
+  const hasPR = Array.isArray(m.pr_curve) && m.pr_curve.length;
+  const hasHist = m.score_hist && Array.isArray(m.score_hist.fraud) && Array.isArray(m.score_hist.honest);
+  cells.push(`<div class="panel-g" style="grid-column:span 4"><h4>Precision–recall</h4>${hasPR ? '<div class="chartbox"><canvas id="prChart"></canvas></div>' : '<p class="na">No pr_curve in results.</p>'}</div>`);
+  cells.push(`<div class="panel-g" style="grid-column:span 4"><h4>Score distribution</h4>${hasHist ? '<div class="chartbox"><canvas id="histChart"></canvas></div>' : '<p class="na">No score_hist in results.</p>'}</div>`);
+  const fi = (m.feature_importance || []).filter((f) => f && num(f.weight)).sort((a, b) => b.weight - a.weight);
+  cells.push(`<div class="panel-g" style="grid-column:span 7"><h4>Feature weights</h4>${fi.length ? `<div class="feat-wrap"><div class="chartbox" style="height:${Math.max(160, fi.length * 26)}px"><canvas id="featChart"></canvas></div><div class="leader" id="leader"></div></div>` : '<p class="na">No feature weights in results.</p>'}</div>`);
+  const cov = Array.isArray(m.coverage) ? m.coverage : null;
+  cells.push(`<div class="panel-g" style="grid-column:span 5"><h4>Coverage by fraud type</h4>${cov && cov.length ? `<table class="cov"><thead><tr><th>Pattern</th><th>Wallets</th><th>Caught</th><th>Value escaped</th></tr></thead><tbody>${
+      cov.map((r) => `<tr><td>${esc(String(r.pattern || '').replace(/_/g, ' '))}</td><td>${num(r.wallets) ? r.wallets.toLocaleString() : '—'}</td><td style="color:${num(r.caught) ? scoreColor(r.caught * 100) : 'inherit'}">${pct(r.caught, 0)}</td><td>${pct(r.escaped_value_share, 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="na">No coverage in results.</p>'}</div>`);
+  $('#mgrid').innerHTML = cells.join('');
+
+  if (hasPR) { const ctx = $('#prChart').getContext('2d'); charts.push(new Chart(ctx, { type: 'scatter',
+    data: { datasets: [{ data: m.pr_curve.map((p) => ({ x: p.recall, y: p.precision, t: p.threshold })), showLine: true, fill: 'origin',
+      borderColor: '#22D3EE', borderWidth: 1.5, backgroundColor: grad(ctx, 'rgba(34,211,238,0.22)', 'rgba(34,211,238,0)'), pointRadius: 0, pointHoverRadius: 3, tension: 0.25 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (x) => `threshold ${x.raw.t}: precision ${fix(x.raw.y, 3)}, recall ${fix(x.raw.x, 3)}` } } },
+      scales: { x: axis('recall', { min: 0, max: 1 }), y: axis('precision', { min: 0, max: 1.02 }) } } })); }
+  if (hasHist) {
+    const h = m.score_hist, n = h.fraud.length, ctx = $('#histChart').getContext('2d');
+    const labels = Array.from({ length: n }, (_, i) => num(h.bins?.[i]) ? h.bins[i].toFixed(2) : (i / n).toFixed(2));
+    charts.push(new Chart(ctx, { type: 'bar',
+      data: { labels, datasets: [{ label: 'fraud', data: h.fraud, backgroundColor: 'rgba(251,113,133,0.55)', grouped: false, borderRadius: 2 },
+                                 { label: 'honest', data: h.honest, backgroundColor: 'rgba(129,140,248,0.4)', grouped: false, borderRadius: 2 }] },
+      options: { maintainAspectRatio: false, barPercentage: 1, categoryPercentage: 0.92, plugins: { legend: { labels: { boxWidth: 8, boxHeight: 8 } } },
+        scales: { x: axis('fraud score', { ticks: { maxTicksLimit: 6 } }), y: axis('wallets (log)', { type: 'logarithmic' }) } } }));
+  }
+  if (fi.length) {
+    const quirk = (i) => k === 'A' && i === 0;
+    const ctx = $('#featChart').getContext('2d');
+    const chart = new Chart(ctx, { type: 'bar',
+      data: { labels: fi.map((f) => f.feature), datasets: [{ data: fi.map((f) => f.weight), borderRadius: 3, barThickness: 10,
+        backgroundColor: fi.map((_, i) => quirk(i) ? '#FB7185' : 'rgba(129,140,248,0.7)') }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: axis('', { min: 0, max: 1 }), y: axis('', { ticks: { color: (x) => quirk(x.index) ? '#FB7185' : '#B6C0D0' } }) },
+        animation: { onComplete: () => placeLeader(chart, k, fi) } } });
+    charts.push(chart);
+    if (REDUCED) setTimeout(() => placeLeader(chart, k, fi), 0);
+  }
+}
+// leader-line annotation pointing at Model A's top feature bar
+function placeLeader(chart, k, fi) {
+  const el = $('#leader'); if (!el) return;
+  if (k !== 'A' || !fi.length) { el.textContent = ''; return; }
+  const bar = chart.getDatasetMeta(0).data[0]; if (!bar) return;
+  el.textContent = fi[0].feature === 'age_seconds' ? '← learned wallet age, not fraud' : '← learned a simulator quirk, not fraud';
+  const right = Math.min(bar.x + 8, chart.width - el.offsetWidth - 4);
+  el.style.left = right + 'px'; el.style.top = (bar.y - 22) + 'px';
+}
+
+// ================= 04 INSIGHTS =================
+function buildHints(R) {
+  const seen = new Map();
+  for (const k of ['A', 'B']) for (const h of R.models?.[k]?.hints || []) seen.set(h, [...(seen.get(h) || []), k]);
+  const sev = (h) => /miss|escap/i.test(h) ? 'var(--coral)' : 'var(--amber)';
+  const list = [...seen].sort((a, b) => (sev(a[0]) === 'var(--coral)' ? 0 : 1) - (sev(b[0]) === 'var(--coral)' ? 0 : 1));
+  $('#hints').innerHTML = list.map(([h, ms]) => `<li><span class="sev" style="background:${sev(h)}"></span>
+    <div><div class="who">Model ${ms.join(' + ')}</div><p>${esc(h)}</p></div></li>`).join('')
+    || '<li><span class="sev" style="background:var(--mint)"></span><div><p>No hints. Every check passed.</p></div></li>';
+}
+
+// ================= scroll reveal + active nav =================
+const revealObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); } }), { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+const navObs = new IntersectionObserver((es) => es.forEach((e) => {
+  if (e.isIntersecting) document.querySelectorAll('header nav a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
+
+// ================= BOOT =================
+(async () => {
+  const [results, tx, scores] = await Promise.all([load('../results.json', 'json'), load('../devnet_tx.csv'), load('../devnet_scores.csv')]);
+  const realResults = !!(results && results.models), realGraph = !!(tx && scores);
+  const R = realResults ? results : SAMPLE_RESULTS;
+  const graph = realGraph ? { tx, scores } : sampleGraph();
+  if (realResults && realGraph) { $('#status').textContent = 'LIVE RESULTS'; $('#status').classList.add('live'); }
+  else $('#status').title = 'Missing: ' + [!realResults && 'results.json', !tx && 'devnet_tx.csv', !scores && 'devnet_scores.csv'].filter(Boolean).join(', ');
+  buildTicker(R, realResults, graphFacts(graph.tx), realGraph);
+  try { buildHero(graph, realGraph); } catch (e) { console.warn('Hero could not render:', e); }
+  buildFlip(R);
+  buildDev(R, 'A');
+  buildHints(R);
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    buildDev(R, b.dataset.m);
+  }));
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---- palette
+const CYAN = new THREE.Color('#22D3EE'), INDIGO = new THREE.Color('#818CF8');
+const CORAL = new THREE.Color('#FB7185'), GREY = new THREE.Color('#94A3B8'), PGREY = new THREE.Color('#5B6474');
+const HOP = 1.1;                                                   // seconds a pulse takes along one curve
+const ease = (k) => 1 - Math.pow(1 - k, 3), clamp = (v) => Math.min(1, Math.max(0, v));
+const smooth = (k) => k * k * (3 - 2 * k);
+const short = (a) => a.length > 12 ? a.slice(0, 4) + '…' + a.slice(-4) : a;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $id = (id) => document.getElementById(id);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const radial = (stops) => canvasTex(128, 128, (g) => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+});
+
+// ---- shaders
+const RIM_VS = `varying vec3 vN; varying vec3 vV;
+void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+const RIM_FS = `uniform vec3 uColor; uniform float uI; varying vec3 vN; varying vec3 vV;
+void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 3.0); gl_FragColor = vec4(uColor * f * uI, 1.0); }`;
+const EDGE_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const EDGE_FS = `uniform float uTime; uniform float uBoost; uniform float uPriv; uniform vec3 uColor; varying vec2 vUv;
+void main(){
+  float x = fract(vUv.x * 5.0 - uTime * 0.7);
+  float dash = smoothstep(0.0, 0.12, x) * (1.0 - smoothstep(0.12, 0.42, x));
+  float live = 0.16 + dash * (0.35 + 0.9 * uBoost) + 0.55 * uBoost;
+  float priv = step(0.5, fract(vUv.x * 16.0)) * 0.14;
+  float a = mix(live, priv, uPriv);
+  gl_FragColor = vec4(uColor * a, 1.0);
+}`;
+
+function build(container, data, real, reduced) {
+  // ================= roles: source = only sends, collector = only receives, rest = mules
+  const score = {};
+  for (const r of data.scores) { const v = parseFloat(r.fraud_score); if (isFinite(v)) score[r.wallet] = v; }
+  const nodes = new Map(), pairs = new Map();
+  const node = (id) => nodes.get(id) || nodes.set(id, { id, ins: new Set(), outs: new Set(), sent: 0, recv: 0, nIn: 0, nOut: 0,
+    txs: new Set(), score: Object.hasOwn(score, id) ? score[id] : null }).get(id);
+  const stamps = [];
+  for (const r of data.tx) {
+    if (!r.from_wallet || !r.to_wallet || r.from_wallet === r.to_wallet) continue;
+    const a = node(r.from_wallet), b = node(r.to_wallet), amt = parseFloat(r.amount) || 0, ts = parseFloat(r.timestamp);
+    a.outs.add(b.id); b.ins.add(a.id); a.sent += amt; b.recv += amt; a.nOut++; b.nIn++;
+    if (r.tx_id) { a.txs.add(r.tx_id); b.txs.add(r.tx_id); }
+    const key = a.id + '>' + b.id;
+    if (!pairs.has(key)) pairs.set(key, { a, b, ts: isFinite(ts) ? ts : null });
+    if (isFinite(ts)) stamps.push(ts);
+  }
+  const all = [...nodes.values()];
+  if (all.length < 2) return { setPrivate() {}, replay() {} };
+  const maxBy = (arr, f) => arr.reduce((m, n) => (f(n) > f(m) ? n : m));
+  const src = all.find((n) => n.outs.size && !n.ins.size) || maxBy(all, (n) => n.outs.size - n.ins.size);
+  const rest = all.filter((n) => n !== src);
+  const col = rest.find((n) => n.ins.size && !n.outs.size) || maxBy(rest, (n) => n.ins.size - n.outs.size);
+  const mules = rest.filter((n) => n !== col);
+  console.log('[RedMule] source', src.id, 'score', src.score, '| collector', col.id, 'score', col.score, '| mules', mules.length);
+  src.role = 'Source'; col.role = 'Collector'; mules.forEach((m) => { m.role = 'Mule'; });
+
+  // ================= layout: source LEFT, mules on a vertical arc, collector RIGHT
+  const N = mules.length, R = Math.min(3.6, 1.6 + N * 0.17);
+  src.pos = new THREE.Vector3(-6, 0, 0); col.pos = new THREE.Vector3(6, 0, 0);
+  mules.forEach((m, i) => {
+    const a = N === 1 ? 0 : (-0.5 + i / (N - 1)) * Math.PI * 0.9;     // arc from bottom to top, bowing toward camera
+    m.pos = new THREE.Vector3(-Math.cos(a) * 0.0, Math.sin(a) * R, Math.cos(a) * 1.4 - 0.7); m.idx = i;
+  });
+
+  // ================= renderer / scene / camera
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  container.appendChild(renderer.domElement);
+  renderer.domElement.style.cursor = 'crosshair';
+  const css = new CSS2DRenderer(); css.domElement.className = 'css2d'; container.appendChild(css.domElement);
+  const scene = new THREE.Scene();
+  scene.background = canvasTex(1024, 640, (g, w, h) => {           // ink-navy gradient with faint teal/indigo blobs
+    const lin = g.createLinearGradient(0, 0, 0, h); lin.addColorStop(0, '#070B14'); lin.addColorStop(1, '#0B1222');
+    g.fillStyle = lin; g.fillRect(0, 0, w, h);
+    for (const [x, y, r, c] of [[760, 180, 420, 'rgba(34,211,238,0.07)'], [300, 520, 460, 'rgba(99,102,241,0.08)'], [900, 600, 300, 'rgba(232,121,249,0.04)']]) {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+  });
+  scene.fog = new THREE.FogExp2(0x070B14, 0.025);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
+  const world = new THREE.Group(); world.scale.setScalar(0.85); scene.add(world);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4, 8, 8); scene.add(key);
+  const p1 = new THREE.PointLight(0x818CF8, 30, 40); p1.position.set(-6, 3, 5); scene.add(p1);
+  const p2 = new THREE.PointLight(0x22D3EE, 22, 40); p2.position.set(6, -2, 5); scene.add(p2);
+
+  // ---- stars + fine fading grid + soft glow under the big nodes
+  const sp = new Float32Array(1600 * 3), v = new THREE.Vector3();
+  for (let i = 0; i < 1600; i++) { v.randomDirection().multiplyScalar(35 + Math.random() * 55); sp.set([v.x, v.y, v.z], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.1, color: 0xC7D2FE, transparent: true, opacity: 0.25, fog: false, depthWrite: false }));
+  scene.add(stars);
+  const grid = new THREE.GridHelper(120, 240, 0x818CF8, 0x818CF8);
+  Object.assign(grid.material, { transparent: true, opacity: 0.08, depthWrite: false });
+  grid.position.y = -4.4; scene.add(grid);
+  const softTex = radial([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]);
+  for (const n of [src, col]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: softTex, color: n === src ? INDIGO : CYAN,
+      transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(n.pos.x * 0.85, -4.38, 0); scene.add(m);
+  }
+
+  // ================= nodes
+  const pickables = [], rims = [];
+  const sphere = new THREE.SphereGeometry(1, 40, 28), crystal = new THREE.IcosahedronGeometry(1, 1);
+  const rimMat = (c, i) => new THREE.ShaderMaterial({ vertexShader: RIM_VS, fragmentShader: RIM_FS, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, uniforms: { uColor: { value: c.clone() }, uI: { value: i } } });
+  for (const n of all) {
+    n.flagged = n.score != null && n.score >= 0.5;
+    n.big = n === src || n === col;
+    n.r = n.big ? 0.55 : 0.24;
+    n.color = n.flagged ? CORAL : GREY;
+    n.g = new THREE.Group(); n.g.position.copy(n.pos); world.add(n.g);
+    if (n.big) {
+      n.mat = new THREE.MeshPhysicalMaterial({ color: 0xCBD5E1, flatShading: true, roughness: 0.2, metalness: 0.1,
+        transmission: 0.3, thickness: 0.6, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0xCBD5E1, emissiveIntensity: 0.2 });
+      n.core = new THREE.Mesh(crystal, n.mat);
+      n.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), new THREE.MeshBasicMaterial({ color: INDIGO, wireframe: true, transparent: true, opacity: 0.55, depthWrite: false }));
+      n.shell.scale.setScalar(n.r); n.g.add(n.shell);
+      const rp = new Float32Array(90 * 3);
+      for (let i = 0; i < 90; i++) { const a = (i / 90) * Math.PI * 2; rp.set([Math.cos(a) * 2.3, (Math.random() - 0.5) * 0.08, Math.sin(a) * 2.3], i * 3); }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+      n.ring = new THREE.Points(rg, new THREE.PointsMaterial({ size: 0.05, color: n === src ? INDIGO : CYAN, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      n.ring.scale.setScalar(n.r); n.ring.rotation.x = 0.35; n.g.add(n.ring);
+    } else {
+      n.mat = new THREE.MeshStandardMaterial({ color: n.flagged ? 0xFB7185 : 0x64748B, roughness: 0.35, metalness: 0.1, emissive: n.color, emissiveIntensity: 0.6 });
+      n.core = new THREE.Mesh(sphere, n.mat);
+      if (n.flagged) {
+        n.torus = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.55, depthWrite: false }));
+        n.torus.scale.setScalar(n.r); n.torus.rotation.set(1.1, 0.3 * n.idx, 0); n.g.add(n.torus);
+      }
+    }
+    n.core.scale.setScalar(n.r); n.core.userData.node = n; n.g.add(n.core); pickables.push(n.core);
+    n.rim = new THREE.Mesh(sphere, rimMat(n.color, 0.9)); n.rim.scale.setScalar(n.r * 1.1); n.g.add(n.rim); rims.push(n.rim);
+    n.lift = 0; n.hs = 1; n.dim = 1;
+  }
+
+  // ================= edges + timeline from real timestamps
+  const uniq = [...new Set(stamps)].sort((a, b) => a - b), t1 = uniq[0];
+  const storyAt = new Map(); let acc = 0.4;                         // compress real gaps but keep order
+  uniq.forEach((t, i) => { if (i) { const gap = t - uniq[i - 1]; acc += gap > 5 ? 2.4 : 0.35 + gap * 0.25; } storyAt.set(t, acc); });
+  const useReal = real && uniq.length > 1;
+  const pulseGeo = new THREE.SphereGeometry(0.05, 12, 10), edges = [], batchIdx = new Map();
+  for (const { a, b, ts } of pairs.values()) {
+    const m = a === src ? b : a;
+    const mid = a.pos.clone().lerp(b.pos, 0.5).add(new THREE.Vector3(0, m.pos.y * 0.3, m.pos.z * 0.3 + 0.5));
+    const curve = new THREE.QuadraticBezierCurve3(a.pos.clone(), mid, b.pos.clone());
+    const mat = new THREE.ShaderMaterial({ vertexShader: EDGE_VS, fragmentShader: EDGE_FS, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uBoost: { value: 0 }, uPriv: { value: 0 }, uColor: { value: CYAN.clone() } } });
+    world.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.012, 6, false), mat));
+    const head = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({ color: CYAN.clone(), toneMapped: false }));
+    const tp = new Float32Array(8 * 3), tc = new Float32Array(8 * 3);
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 3));
+    const trail = new THREE.Points(tg, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    head.visible = trail.visible = false; world.add(head, trail);
+    let start;
+    if (useReal && ts != null) { const k = batchIdx.get(ts) || 0; batchIdx.set(ts, k + 1); start = storyAt.get(ts) + k * 0.08; }
+    else start = (a === src ? 0.4 : 3.4) + ((a === src ? b : a).idx ?? 0) * 0.12;
+    edges.push({ curve, mat, head, trail, tp, tc, to: b, from: a, start, ts });
+  }
+  const lastArrive = Math.max(...edges.map((e) => e.start)) + HOP;
+  const LOOP = lastArrive + 2.2, LIT = lastArrive + 0.5;
+  const colArrivals = edges.filter((e) => e.to === col).map((e) => e.start + HOP);
+  const clockFor = (st) => {                                          // map story time back to the real clock
+    if (!useReal) return st < 3.2 ? 'fan-out' : 'fan-in';
+    let t = t1; for (const u of uniq) if (storyAt.get(u) <= st) t = u;
+    const off = Math.round(t - t1);
+    return `T+${String(off).padStart(2, '0')}s ${off === 0 ? 'fan-out' : 'fan-in'}`;
+  };
+
+  // ---- collector shock-wave ring
+  const shock = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  shock.position.copy(col.pos); world.add(shock);
+
+  // ---- labels
+  const scoreTxt = (n) => n.score == null ? 'fraud score n/a'
+    : `fraud score <b style="color:${n.flagged ? '#FB7185' : '#94A3B8'}">${n.score.toFixed(3)}</b>`;
+  const label = (html, pos) => { const d = document.createElement('div'); d.className = 'lbl3d'; d.innerHTML = html;
+    const o = new CSS2DObject(d); o.position.copy(pos); world.add(o); };
+  label(`SOURCE<span>${scoreTxt(src)}</span>`, src.pos.clone().add(new THREE.Vector3(0, -1.45, 0)));
+  label(`COLLECTOR<span>${scoreTxt(col)}</span>`, col.pos.clone().add(new THREE.Vector3(0, -1.45, 0)));
+  if (N) label(`${N} MULE WALLET${N === 1 ? '' : 'S'}`, new THREE.Vector3(0, R + 0.9, 0));
+
+  // ================= post-processing
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.4));
+  composer.addPass(new OutputPass());
+
+  // ================= camera: intro, presets, gentle sway (always from the +z side so left/right never flips)
+  const controls = new OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: true, dampingFactor: 0.06, rotateSpeed: 0.5,
+    minPolarAngle: 0.05, maxPolarAngle: Math.PI * 0.6, minAzimuthAngle: -0.6, maxAzimuthAngle: 0.6, autoRotateSpeed: 0.25, enabled: false });
+  const DIRS = { overview: new THREE.Vector3(4, 3, 14).normalize(), side: new THREE.Vector3(0, 0, 1), top: new THREE.Vector3(0, 16, 2).normalize() };
+  const ext = { x: 0, y: 0, z: 0 };
+  for (const n of all) { ext.x = Math.max(ext.x, Math.abs(n.pos.x) + n.r * 2.4); ext.y = Math.max(ext.y, Math.abs(n.pos.y) + n.r * 2.4); ext.z = Math.max(ext.z, Math.abs(n.pos.z) + n.r * 2.4); }
+  ext.y = Math.max(ext.y, R + 1.3, 1.45 + 0.6); ext.x *= 0.85; ext.y *= 0.85; ext.z *= 0.85;   // labels + world scale
+  let fitD = 15, camReady = false;
+  const fit = () => {
+    const v = THREE.MathUtils.degToRad(camera.fov) / 2, hz = Math.atan(Math.tan(v) * camera.aspect);
+    fitD = Math.max(ext.y / Math.tan(v), ext.x / Math.tan(hz)) * 1.12 + ext.z;
+  };
+  const PRESETS = new Proxy({}, { get: (_, k) => DIRS[k].clone().multiplyScalar(fitD) });
+  let camAnim = { from: new THREE.Vector3(-2, 20, 40), to: PRESETS.overview, t0: performance.now(), dur: reduced ? 0 : 2000 }, sway = !reduced;
+  camera.position.copy(reduced ? PRESETS.overview : camAnim.from); camera.lookAt(0, 0, 0);
+  const goPreset = (name) => {
+    camAnim = { from: camera.position.clone(), to: PRESETS[name], t0: performance.now(), dur: reduced ? 0 : 1000 };
+    sway = !reduced && name !== 'top'; controls.autoRotate = false;
+  };
+  $id('camOverview')?.addEventListener('click', () => goPreset('overview'));
+  $id('camSide')?.addEventListener('click', () => goPreset('side'));
+  $id('camTop')?.addEventListener('click', () => goPreset('top'));
+
+  function resize() {
+    const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
+    renderer.setSize(w, h); composer.setSize(w, h); css.setSize(w, h);
+    camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix(); fit();
+    if (camReady) { camera.position.setLength(fitD); controls.update(); }
+    else if (camAnim) camAnim.to = camAnim.to.clone().setLength(fitD);
+  }
+  resize(); addEventListener('resize', resize);
+
+  // ================= hover tooltip, click → side panel
+  const tip = document.createElement('div'); tip.id = 'heroTip'; document.body.appendChild(tip);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let hover = null, priv = false, down = [0, 0], selected = null;
+  const tipText = (n) => `${n.role} wallet ${short(n.id)}. ` + (n.score == null ? 'No fraud score.' : `Fraud score ${n.score.toFixed(3)}.`) + ' Click for details.';
+  const el = renderer.domElement;
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    hover = ray.intersectObjects(pickables)[0]?.object.userData.node || null;
+    el.style.cursor = hover ? 'pointer' : 'crosshair';
+    tip.style.display = hover ? 'block' : 'none';
+    if (hover) { tip.textContent = tipText(hover); tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+  });
+  el.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; });
+  el.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  el.addEventListener('click', (e) => {
+    if (!hover || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    openPanel(hover);
+  });
+  function panelHtml(n) {
+    const s = n.score, pct = s == null ? 0 : Math.round(s * 100);
+    const amt = (v) => priv ? 'hidden' : `${v.toFixed(3)} SOL`;
+    const txs = [...n.txs].map((sig, i) => `<a class="ptx" target="_blank" rel="noopener" href="https://explorer.solana.com/tx/${encodeURIComponent(sig)}?cluster=devnet">${esc(short(sig))} ↗</a>`).join('');
+    return `<div class="p-role">${esc(n.role.toUpperCase())} WALLET</div>
+      <div class="p-addr mono">${esc(n.id)}</div>
+      <button class="p-copy" type="button" data-copy="${esc(n.id)}">Copy address</button>
+      <div class="p-k">Fraud score (Model B)</div>
+      <div class="p-score mono">${s == null ? 'n/a' : s.toFixed(3)}</div>
+      <div class="p-bar"><i style="width:${pct}%;background:${n.flagged ? '#FB7185' : '#94A3B8'}"></i></div>
+      <div class="p-grid mono"><div><span>In</span>${n.nIn} transfer${n.nIn === 1 ? '' : 's'}<br>${amt(n.recv)}</div>
+        <div><span>Out</span>${n.nOut} transfer${n.nOut === 1 ? '' : 's'}<br>${amt(n.sent)}</div></div>
+      ${priv ? '<div class="p-note">Amounts hidden. Network shape still reveals the pattern.</div>' : ''}
+      ${txs ? `<div class="p-k">Transactions</div><div class="p-txs">${txs}</div>` : ''}
+      ${real ? `<a class="p-open" target="_blank" rel="noopener" href="https://explorer.solana.com/address/${encodeURIComponent(n.id)}?cluster=devnet">Open in Solana Explorer ↗</a>`
+             : '<div class="p-note">Sample wallet. Run the backend to load real devnet addresses.</div>'}`;
+  }
+  function openPanel(n) {
+    selected = n;
+    const body = $id('panelBody'); if (!body) return;
+    body.innerHTML = panelHtml(n);
+    body.querySelector('.p-copy')?.addEventListener('click', (ev) => {
+      navigator.clipboard?.writeText(n.id).then(() => { ev.target.textContent = 'Copied'; }, () => { ev.target.textContent = 'Copy failed'; });
+    });
+    $id('panel')?.classList.add('open');
+  }
+  const closePanel = () => { selected = null; $id('panel')?.classList.remove('open'); };
+  $id('panelClose')?.addEventListener('click', closePanel);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+
+  // ================= timeline: play/pause + scrubber
+  let st = reduced ? LIT : 0, playing = !reduced;
+  const slider = $id('tlSlider'), playBtn = $id('tlPlay'), clock = $id('tlTime');
+  const setPlaying = (p) => { playing = p; if (playBtn) playBtn.textContent = p ? 'Pause' : 'Play'; };
+  setPlaying(playing);
+  playBtn?.addEventListener('click', () => setPlaying(!playing));
+  slider?.addEventListener('input', () => { setPlaying(false); st = (slider.value / 1000) * LOOP; });
+
+  // ================= frame loop
+  function setGlow(n, g, t) {
+    n.dim += ((hover && hover !== n ? 0.65 : 1) - n.dim) * 0.15;
+    n.hs += ((hover === n ? 1.25 : 1) - n.hs) * 0.18;
+    n.lift += ((hover === n ? 0.3 : 0) - n.lift) * 0.18;
+    n.g.position.y = n.pos.y + n.lift; n.g.scale.setScalar(n.hs);
+    const breathe = 0.5 + 0.5 * Math.sin(t * Math.PI);               // 2s period
+    if (n.big) n.mat.emissiveIntensity = (0.15 + 0.25 * g) * n.dim;
+    else n.mat.emissiveIntensity = (n.flagged ? 0.45 + 0.35 * g : 0.55 + 0.15 * g) * n.dim;   // coral, never blown to white
+    n.rim.material.uniforms.uI.value = 0.6 * (n.flagged ? 0.6 + (0.5 + 0.6 * breathe) * g : 0.5 + 0.3 * g) * n.dim;
+  }
+  let visible = true, last = performance.now(), introDone = reduced;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
+  const t0 = performance.now();
+  function frame() {
+    requestAnimationFrame(frame);
+    const nowMs = performance.now(), dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+    if (!visible) return;
+    const now = (nowMs - t0) / 1000;
+
+    // camera
+    const k = camAnim.dur ? clamp((nowMs - camAnim.t0) / camAnim.dur) : 1;
+    if (k < 1 || !introDone) {
+      camera.position.lerpVectors(camAnim.from, camAnim.to, ease(k)); camera.lookAt(0, 0, 0);
+      if (k >= 1) { introDone = true; camReady = true; controls.enabled = true; controls.update(); controls.autoRotate = sway; }
+    } else {
+      const az = controls.getAzimuthalAngle();
+      if (az > 0.3) controls.autoRotateSpeed = Math.abs(controls.autoRotateSpeed);
+      if (az < -0.3) controls.autoRotateSpeed = -Math.abs(controls.autoRotateSpeed);
+      controls.autoRotate = sway;
+      controls.update();
+    }
+    if (!reduced) { world.position.y = Math.sin(now * 0.5) * 0.12; stars.rotation.y = now * 0.008; }
+
+    // story clock
+    if (playing) { st += dt; if (st > LOOP) st = 0; if (slider) slider.value = String(Math.round((st / LOOP) * 1000)); }
+    if (clock) clock.textContent = clockFor(st);
+    const fade = st > LOOP - 0.9 ? 1 - clamp((st - (LOOP - 0.9)) / 0.8) : 1;
+
+    const arrived = new Map();
+    for (const e of edges) {
+      const p = (st - e.start) / HOP, moving = p > 0 && p < 1;
+      e.head.visible = e.trail.visible = moving;
+      e.mat.uniforms.uTime.value = now;
+      e.mat.uniforms.uBoost.value += ((moving ? 1 : 0) - e.mat.uniforms.uBoost.value) * 0.12;
+      if (moving) {
+        const q = smooth(p); e.head.position.copy(e.curve.getPoint(q));
+        const c = priv ? PGREY : CYAN;
+        for (let j = 0; j < 8; j++) {
+          const pt = e.curve.getPoint(Math.max(0, q - j * 0.022)); e.tp.set([pt.x, pt.y, pt.z], j * 3);
+          const f = (1 - j / 8) * 0.9; e.tc.set([c.r * f, c.g * f, c.b * f], j * 3);
+        }
+        e.trail.geometry.attributes.position.needsUpdate = true; e.trail.geometry.attributes.color.needsUpdate = true;
+      }
+      arrived.set(e.to, (arrived.get(e.to) || 0) + clamp((st - e.start - HOP) / 0.4));
+    }
+    for (const n of all) {
+      const g = n === src ? 1 : n.ins.size ? ((arrived.get(n) || 0) / n.ins.size) * fade : 0;
+      setGlow(n, g, now);
+      if (n.shell) { n.shell.rotation.y = now * 0.15; n.shell.rotation.x = now * 0.07; }
+      if (n.ring) n.ring.rotation.y = -now * 0.3;
+      if (n.torus) n.torus.rotation.z = now * 0.6;
+    }
+    // shock wave from the most recent arrival at the collector
+    let since = Infinity; for (const a of colArrivals) if (st >= a && st - a < since) since = st - a;
+    const sk = clamp(since / 1.0);
+    shock.material.opacity = since < 1 ? (1 - sk) * 0.8 : 0;
+    shock.scale.setScalar(0.6 + sk * 2.4); shock.quaternion.copy(camera.quaternion);
+
+    composer.render(); css.render(scene, camera);
+  }
+  frame();
+
+  return {
+    setPrivate(b) {                                                   // Privacy Rings: grey dashed flows, amounts hidden
+      priv = b;
+      for (const e of edges) { e.mat.uniforms.uPriv.value = b ? 1 : 0; e.mat.uniforms.uColor.value.copy(b ? PGREY : CYAN); e.head.material.color.copy(b ? PGREY : CYAN); }
+      shock.material.color.copy(b ? PGREY : CYAN);
+      if (selected) openPanel(selected);
+    },
+    replay() { st = 0; setPlaying(true); },
+  };
+}
+
+window.__heroResolve({ build });
+</script>
+</body>
+</html>
